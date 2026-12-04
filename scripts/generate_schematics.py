@@ -118,7 +118,7 @@ y_top = by + 4400 - 200
 rp_left_nets = [
     "PL_D0", "PL_D1", "GND", "PL_D2", "PL_D3", "PL_D4", "PL_D5", "GND",
     "PL_D6", "PL_D7", "PL_CMD0", "PL_CMD1", "GND", "PL_RD_N", "PL_WR_N", "PL_RDY",
-    "CPLD_RST_N", "GND", None, None,
+    "CPLD_RST_N", "GND", "MEM_512K_DET", None,
 ]
 rp_right_nets = [
     None, "RP_VSYS", "GND", None, None, None, None, "GND",
@@ -241,4 +241,11 @@ place_sram(s4, 2500, 4000, "U3", "SRAM_WE_H_N", "SRAM_D5V_H", "SRAM_H_P30")
 place_jumper(s4, 7800, 6700, "JP2", "SRAM_H_P30")
 place_xceiver(s4, 11800, 10000, "U4", "SRAM_D5V_L", 0)
 place_xceiver(s4, 11800, 4500, "U6", "SRAM_D5V_H", 8)
+
+# 512K Mode Sense Jumper (JP3) + 10k Pull-Down (R2) -> RP2040 GP14 (MEM_512K_DET, 3.3V safe)
+s4.add_component(7800, 1800, "jumper3.sym", "JP3", "MEM_512K_SENSE")
+s4.add_pin_stub(7800, 2600, "left", "+3V3", 1200)
+s4.add_pin_stub(7800, 2400, "left", "MEM_512K_DET", 1200)
+s4.add_pin_stub(7800, 2200, "left", "GND", 1200)
+s4.add_2pin_wired(11800, 2100, "resistor-1.sym", "R2", "10k_PD", 100, "MEM_512K_DET", "GND", "0805")
 s4.write("04-sram-and-levelshift.sch")

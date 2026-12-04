@@ -27,7 +27,7 @@ module tb_cpuboard_cpld;
     reg         pl_wr_n;
     wire        pl_rdy;
 
-    wire [16:0] sram_a;
+    wire [17:0] sram_a;
     wire [15:0] sram_d;
     wire        sram_ce_n;
     wire        sram_oe_n;
@@ -39,9 +39,9 @@ module tb_cpuboard_cpld;
     wire [15:0] exp_ad;
     wire [8:0]  exp_ctrl;
 
-    // Behavioral models of 2x Toshiba TC551001PL-10 (128K x 8 each)
-    reg [7:0] sram_low  [0:131071]; // Even bytes (LA[0] == 0)
-    reg [7:0] sram_high [0:131071]; // Odd  bytes (LA[0] == 1)
+    // Behavioral models of 2x 256K x 8 (512 KiB total with A17 extended)
+    reg [7:0] sram_low  [0:262143]; // Even bytes (LA[0] == 0)
+    reg [7:0] sram_high [0:262143]; // Odd  bytes (LA[0] == 1)
 
     integer write_count;
     integer errors;
@@ -162,9 +162,10 @@ module tb_cpuboard_cpld;
         end
     endtask
 
-    task set_map(input [2:0] win, input [4:0] page);
+    task set_map(input [2:0] win, input [5:0] page);
         begin
-            pl_write(CMD_MAP_REG, {win, page});
+            pl_write(CMD_ADDR_HI, {win, 5'b00000});
+            pl_write(CMD_MAP_REG, {2'b00, page});
         end
     endtask
 
@@ -174,7 +175,7 @@ module tb_cpuboard_cpld;
     integer w, p;
     reg [7:0] rval, expected;
     reg [15:0] test_la;
-    reg [16:0] expected_sa;
+    reg [17:0] expected_sa;
     integer wc_before;
 
     initial begin
@@ -206,15 +207,15 @@ module tb_cpuboard_cpld;
             end
         end
 
-        // 2. Verify all 8 windows x all 32 physical pages + even/odd byte lanes
-        $display("[TEST 2] Verifying all 8 windows x 32 physical pages (256 combinations)...");
+        // 2. Verify all 8 windows x all 64 physical pages (A17=0 and A17=1)
+        $display("[TEST 2] Verifying all 8 windows x 64 physical pages (512 combinations, A17 extended)...");
         for (w = 0; w < 8; w = w + 1) begin
-            for (p = 0; p < 32; p = p + 1) begin
-                set_map(w[2:0], p[4:0]);
+            for (p = 0; p < 64; p = p + 1) begin
+                set_map(w[2:0], p[5:0]);
                 // Even byte (offset 0x0002 -> word offset 1, low lane)
                 test_la     = {w[2:0], 13'h0002};
-                expected_sa = {p[4:0], 12'h001};
-                expected    = (w * 32 + p) ^ 8'hA5;
+                expected_sa = {p[5:0], 12'h001};
+                expected    = (w * 64 + p) ^ 8'hA5;
                 z80_write_byte(test_la, expected);
                 if (sram_low[expected_sa] !== expected) begin
                     $display("ERROR: Win %0d Page %0d EVEN sram_low[0x%05x]=0x%02x expected 0x%02x",
@@ -230,33 +231,33 @@ module tb_cpuboard_cpld;
             end
         end
 
-        // 3. Verify byte writes preserve opposite lane & last physical address (0x1FFFF)
-        $display("[TEST 3] Verifying byte-lane isolation & last physical address (0x1FFFF)...");
-        set_map(3'd7, 5'd31); // Window 7 -> Page 31
-        z80_write_byte(16'hFFFE, 8'h5A); // Even byte at last word 0x1FFFF
-        z80_write_byte(16'hFFFF, 8'hC3); // Odd  byte at last word 0x1FFFF
-        if (sram_low[17'h1FFFF] !== 8'h5A || sram_high[17'h1FFFF] !== 8'hC3) begin
-            $display("ERROR: Last word 0x1FFFF mismatch: low=0x%02x high=0x%02x",
-                     sram_low[17'h1FFFF], sram_high[17'h1FFFF]);
+        // 3. Verify byte writes preserve opposite lane & last extended address (0x3FFFF)
+        $display("[TEST 3] Verifying byte-lane isolation & last extended address (0x3FFFF)...");
+        set_map(3'd7, 6'd63); // Window 7 -> Page 63 (A17=1)
+        z80_write_byte(16'hFFFE, 8'h5A); // Even byte at last word 0x3FFFF
+        z80_write_byte(16'hFFFF, 8'hC3); // Odd  byte at last word 0x3FFFF
+        if (sram_low[18'h3FFFF] !== 8'h5A || sram_high[18'h3FFFF] !== 8'hC3) begin
+            $display("ERROR: Last word 0x3FFFF mismatch: low=0x%02x high=0x%02x",
+                     sram_low[18'h3FFFF], sram_high[18'h3FFFF]);
             errors = errors + 1;
         end
         // Overwrite even byte only, verify odd byte preserved
         z80_write_byte(16'hFFFE, 8'h11);
-        if (sram_low[17'h1FFFF] !== 8'h11 || sram_high[17'h1FFFF] !== 8'hC3) begin
+        if (sram_low[18'h3FFFF] !== 8'h11 || sram_high[18'h3FFFF] !== 8'hC3) begin
             $display("ERROR: Even write corrupted odd lane!");
             errors = errors + 1;
         end
         // Overwrite odd byte only, verify even byte preserved
         z80_write_byte(16'hFFFF, 8'h22);
-        if (sram_low[17'h1FFFF] !== 8'h11 || sram_high[17'h1FFFF] !== 8'h22) begin
+        if (sram_low[18'h3FFFF] !== 8'h11 || sram_high[18'h3FFFF] !== 8'h22) begin
             $display("ERROR: Odd write corrupted even lane!");
             errors = errors + 1;
         end
 
-        // 4. Verify intentional page aliasing (Window 0 and Window 3 -> Page 17)
-        $display("[TEST 4] Verifying intentional page aliasing...");
-        set_map(3'd0, 5'd17);
-        set_map(3'd3, 5'd17);
+        // 4. Verify intentional page aliasing (Window 0 and Window 3 -> Page 49, A17=1)
+        $display("[TEST 4] Verifying intentional page aliasing (A17=1)...");
+        set_map(3'd0, 6'd49);
+        set_map(3'd3, 6'd49);
         z80_write_byte(16'h0123, 8'h7E); // Window 0, offset 0x0123
         z80_read_byte(16'h6123, rval);   // Window 3, offset 0x0123
         if (rval !== 8'h7E) begin

@@ -33,8 +33,8 @@ module cpuboard_cpld (
     input  wire        pl_wr_n,
     output wire        pl_rdy,
 
-    // Local SRAM interface: 2x TC551001PL-10 via 2x SN74LVC4245A (39 pins)
-    output wire [16:0] sram_a,
+    // Local SRAM interface: 2x TC551001PL-10 / 512K SRAM via 2x SN74LVC4245A (40 pins)
+    output wire [17:0] sram_a,
     inout  wire [15:0] sram_d,
     output reg         sram_ce_n,
     output reg         sram_oe_n,
@@ -97,18 +97,20 @@ module cpuboard_cpld (
     wire rd_active = (rd_n_sync[1] == 1'b0);
 
     // ------------------------------------------------------------------------
-    // Z80 Memory Mapper: 8 windows x 5 bits = 40 state bits
-    // Reset: identity mapping (window i -> physical page i)
+    // Z80 Memory Mapper: 8 windows x 6 bits = 48 state bits (64 x 8 KiB pages)
+    //   page[win][4:0] -> sram_a[16:12] (128K x 8 / 256 KiB baseline)
+    //   page[win][5]   -> sram_a[17]    (extended A17 for 512K SRAM, PIN_100)
+    // Reset: identity mapping (window i -> physical page i, A17 = 0)
     // ------------------------------------------------------------------------
-    reg [4:0] map_page [0:7];
+    reg [5:0]  map_page [0:7];
     reg [15:0] la_reg;      // Logical Z80 byte address
     reg [7:0]  wr_data_reg; // Latched write byte
     reg [7:0]  rd_data_reg; // Latched read byte
     reg        tx_lane_reg; // Latched LA[0] for active SRAM transaction
-    reg [16:0] tx_sa_reg;   // Latched physical word address for active SRAM tx
+    reg [17:0] tx_sa_reg;   // Latched 18-bit physical word address
 
     wire [2:0] cur_win  = la_reg[15:13];
-    wire [4:0] cur_page = map_page[cur_win];
+    wire [5:0] cur_page = map_page[cur_win];
 
     // ------------------------------------------------------------------------
     // SRAM Timing Controller FSM
@@ -134,7 +136,7 @@ module cpuboard_cpld (
             CMD_ADDR_LO: pl_d_out = la_reg[7:0];
             CMD_ADDR_HI: pl_d_out = la_reg[15:8];
             CMD_DATA:    pl_d_out = rd_data_reg;
-            CMD_MAP_REG: pl_d_out = {3'b000, cur_page};
+            CMD_MAP_REG: pl_d_out = {2'b00, cur_page};
         endcase
     end
     assign pl_d = (rd_active && fsm_idle) ? pl_d_out : 8'hZZ;
@@ -150,12 +152,12 @@ module cpuboard_cpld (
     always @(posedge clk_50m or negedge sys_rst_n) begin
         if (!sys_rst_n) begin
             for (i = 0; i < 8; i = i + 1)
-                map_page[i] <= i[4:0]; // Identity reset mapping
+                map_page[i] <= {1'b0, i[4:0]}; // Identity reset mapping (A17=0)
             la_reg        <= 16'h0000;
             wr_data_reg   <= 8'h00;
             rd_data_reg   <= 8'h00;
             tx_lane_reg   <= 1'b0;
-            tx_sa_reg     <= 17'h00000;
+            tx_sa_reg     <= 18'h00000;
             state         <= ST_IDLE;
             cnt           <= 3'd0;
             sram_ce_n     <= 1'b1;
@@ -178,7 +180,7 @@ module cpuboard_cpld (
                         case (pl_cmd)
                             CMD_ADDR_LO: la_reg[7:0]  <= pl_d;
                             CMD_ADDR_HI: la_reg[15:8] <= pl_d;
-                            CMD_MAP_REG: map_page[pl_d[7:5]] <= pl_d[4:0];
+                            CMD_MAP_REG: map_page[cur_win] <= pl_d[5:0];
                             CMD_DATA: begin
                                 wr_data_reg   <= pl_d;
                                 tx_sa_reg     <= {cur_page, la_reg[12:1]};
