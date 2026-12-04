@@ -158,7 +158,7 @@ netname=SRAM_BUF_OE_N
 N 2600 6400 4000 6400 4
 {
 T 2650 6430 5 8 1 1 0 0 1
-netname=SA0
+netname=SRAM_A17
 }
 N 2600 6200 4000 6200 4
 {
@@ -173,62 +173,62 @@ netname=GND
 N 2600 5800 4000 5800 4
 {
 T 2650 5830 5 8 1 1 0 0 1
-netname=SA1
+netname=SA16
 }
 N 2600 5600 4000 5600 4
 {
 T 2650 5630 5 8 1 1 0 0 1
-netname=SA2
+netname=SA14
 }
 N 2600 5400 4000 5400 4
 {
 T 2650 5430 5 8 1 1 0 0 1
-netname=SA3
+netname=SA12
 }
 N 2600 5200 4000 5200 4
 {
 T 2650 5230 5 8 1 1 0 0 1
-netname=SA4
+netname=SA7
 }
 N 2600 5000 4000 5000 4
 {
 T 2650 5030 5 8 1 1 0 0 1
-netname=SA5
+netname=SA6
 }
 N 2600 4800 4000 4800 4
 {
 T 2650 4830 5 8 1 1 0 0 1
-netname=SA6
+netname=SA5
 }
 N 2600 4600 4000 4600 4
 {
 T 2650 4630 5 8 1 1 0 0 1
-netname=SA7
+netname=SA4
 }
 N 2600 4400 4000 4400 4
 {
 T 2650 4430 5 8 1 1 0 0 1
-netname=SA8
+netname=SA3
 }
 N 2600 4200 4000 4200 4
 {
 T 2650 4230 5 8 1 1 0 0 1
-netname=SA9
+netname=SA2
 }
 N 2600 4000 4000 4000 4
 {
 T 2650 4030 5 8 1 1 0 0 1
-netname=SA10
+netname=SA1
 }
 N 2600 3800 4000 3800 4
 {
 T 2650 3830 5 8 1 1 0 0 1
-netname=SA11
+netname=SA0
 }
 N 2600 3600 4000 3600 4
 {
 T 2650 3630 5 8 1 1 0 0 1
-netname=SA12
+netname=SA10
 }
 N 2600 3400 4000 3400 4
 {
@@ -243,22 +243,22 @@ netname=GND
 N 2600 3000 4000 3000 4
 {
 T 2650 3030 5 8 1 1 0 0 1
-netname=SA13
+netname=SA11
 }
 N 2600 2800 4000 2800 4
 {
 T 2650 2830 5 8 1 1 0 0 1
-netname=SA14
+netname=SA9
 }
 N 2600 2600 4000 2600 4
 {
 T 2650 2630 5 8 1 1 0 0 1
-netname=SA15
+netname=SA8
 }
 N 2600 2400 4000 2400 4
 {
 T 2650 2430 5 8 1 1 0 0 1
-netname=SA16
+netname=SA13
 }
 N 7200 12200 8400 12200 4
 {
@@ -508,7 +508,7 @@ netname=EXP_CTRL8
 N 7200 2400 8400 2400 4
 {
 T 7250 2430 5 8 1 1 0 0 1
-netname=SRAM_A17
+netname=SA15
 }
 C 11500 10000 1 0 0 jtag-10p.sym
 {

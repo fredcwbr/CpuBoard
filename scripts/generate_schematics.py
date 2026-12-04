@@ -148,11 +148,11 @@ epm_nets = {
     9: "+3V3", 10: "GND", 11: "GND", 12: "CLK_50M", 13: "+3V3", 14: "CPLD_RST_N",
     15: "PL_CMD0", 16: "PL_CMD1", 17: "PL_RD_N", 18: "PL_WR_N", 19: "PL_RDY",
     20: "SRAM_CE_N", 21: "SRAM_OE_N", 22: "JTAG_TMS", 23: "JTAG_TDI", 24: "JTAG_TCK", 25: "JTAG_TDO",
-    26: "SRAM_WE_L_N", 27: "SRAM_WE_H_N", 28: "SRAM_DIR", 29: "SRAM_BUF_OE_N", 30: "SA0",
+    26: "SRAM_WE_L_N", 27: "SRAM_WE_H_N", 28: "SRAM_DIR", 29: "SRAM_BUF_OE_N", 30: "SRAM_A17",
     31: "+3V3", 32: "GND",
-    33: "SA1", 34: "SA2", 35: "SA3", 36: "SA4", 37: "SA5", 38: "SA6", 39: "SA7", 40: "SA8",
-    41: "SA9", 42: "SA10", 43: "SA11", 44: "SA12", 45: "+3V3", 46: "GND",
-    47: "SA13", 48: "SA14", 49: "SA15", 50: "SA16",
+    33: "SA16", 34: "SA14", 35: "SA12", 36: "SA7", 37: "SA6", 38: "SA5", 39: "SA4", 40: "SA3",
+    41: "SA2", 42: "SA1", 43: "SA0", 44: "SA10", 45: "+3V3", 46: "GND",
+    47: "SA11", 48: "SA9", 49: "SA8", 50: "SA13",
     51: "SD0", 52: "SD1", 53: "SD2", 54: "SD3", 55: "SD4", 56: "SD5", 57: "SD6", 58: "SD7",
     59: "+3V3", 60: "GND", 61: "SD8", 62: "SD9", 63: "+3V3", 64: "SD10", 65: "GND",
     66: "SD11", 67: "SD12", 68: "SD13", 69: "SD14", 70: "SD15",
@@ -160,7 +160,7 @@ epm_nets = {
     79: "GND", 80: "+3V3",
     81: "EXP_AD8", 82: "EXP_AD9", 83: "EXP_AD10", 84: "EXP_AD11", 85: "EXP_AD12", 86: "EXP_AD13", 87: "EXP_AD14", 88: "EXP_AD15",
     89: "EXP_CTRL0", 90: "EXP_CTRL1", 91: "EXP_CTRL2", 92: "EXP_CTRL3", 93: "GND", 94: "+3V3",
-    95: "EXP_CTRL4", 96: "EXP_CTRL5", 97: "EXP_CTRL6", 98: "EXP_CTRL7", 99: "EXP_CTRL8", 100: "SRAM_A17",
+    95: "EXP_CTRL4", 96: "EXP_CTRL5", 97: "EXP_CTRL6", 98: "EXP_CTRL7", 99: "EXP_CTRL8", 100: "SA15",
 }
 for p in range(1, 51):
     s3.add_pin_stub(ex, ey_top - (p - 1) * 200, "left", epm_nets[p], 1400)

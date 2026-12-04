@@ -390,71 +390,71 @@ begin netlist v1 netlist
 	conn RS232_TX1 J5 3
 	conn RS232_TX1 U7 7
 
-	conn SA0 U1 30
+	conn SA0 U1 43
 	conn SA0 U2 12
 	conn SA0 U3 12
 
-	conn SA1 U1 33
+	conn SA1 U1 42
 	conn SA1 U2 11
 	conn SA1 U3 11
 
-	conn SA2 U1 34
+	conn SA2 U1 41
 	conn SA2 U2 10
 	conn SA2 U3 10
 
-	conn SA3 U1 35
+	conn SA3 U1 40
 	conn SA3 U2 9
 	conn SA3 U3 9
 
-	conn SA4 U1 36
+	conn SA4 U1 39
 	conn SA4 U2 8
 	conn SA4 U3 8
 
-	conn SA5 U1 37
+	conn SA5 U1 38
 	conn SA5 U2 7
 	conn SA5 U3 7
 
-	conn SA6 U1 38
+	conn SA6 U1 37
 	conn SA6 U2 6
 	conn SA6 U3 6
 
-	conn SA7 U1 39
+	conn SA7 U1 36
 	conn SA7 U2 5
 	conn SA7 U3 5
 
-	conn SA8 U1 40
+	conn SA8 U1 49
 	conn SA8 U2 27
 	conn SA8 U3 27
 
-	conn SA9 U1 41
+	conn SA9 U1 48
 	conn SA9 U2 26
 	conn SA9 U3 26
 
-	conn SA10 U1 42
+	conn SA10 U1 44
 	conn SA10 U2 23
 	conn SA10 U3 23
 
-	conn SA11 U1 43
+	conn SA11 U1 47
 	conn SA11 U2 25
 	conn SA11 U3 25
 
-	conn SA12 U1 44
+	conn SA12 U1 35
 	conn SA12 U2 4
 	conn SA12 U3 4
 
-	conn SA13 U1 47
+	conn SA13 U1 50
 	conn SA13 U2 28
 	conn SA13 U3 28
 
-	conn SA14 U1 48
+	conn SA14 U1 34
 	conn SA14 U2 3
 	conn SA14 U3 3
 
-	conn SA15 U1 49
+	conn SA15 U1 100
 	conn SA15 U2 31
 	conn SA15 U3 31
 
-	conn SA16 U1 50
+	conn SA16 U1 33
 	conn SA16 U2 2
 	conn SA16 U3 2
 
@@ -506,7 +506,7 @@ begin netlist v1 netlist
 	conn SD15 U1 70
 	conn SD15 U6 14
 
-	conn SRAM_A17 U1 100
+	conn SRAM_A17 U1 30
 	conn SRAM_A17 U2 1
 	conn SRAM_A17 U3 1
 
