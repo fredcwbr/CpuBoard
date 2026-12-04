@@ -21,19 +21,19 @@ class Sheet:
         self.lines.append(f"T {x} {y} {color} {size} 1 0 0 0 1")
         self.lines.append(text)
 
-    def add_component(self, x, y, sym, refdes=None, value=None, extra_attrs=None):
+    def add_component(self, x, y, sym, refdes=None, value=None, extra_attrs=None, ref_dy=-250, val_dy=-450):
         self.lines.append(f"C {x} {y} 1 0 0 {sym}")
         if refdes or value or extra_attrs:
             self.lines.append("{")
             if refdes:
-                self.lines.append(f"T {x + 300} {y + 300} 8 10 1 1 0 0 1")
+                self.lines.append(f"T {x + 300} {y + ref_dy} 8 10 1 1 0 0 1")
                 self.lines.append(f"refdes={refdes}")
             if value:
-                self.lines.append(f"T {x + 300} {y + 100} 8 10 1 1 0 0 1")
+                self.lines.append(f"T {x + 300} {y + val_dy} 8 10 1 1 0 0 1")
                 self.lines.append(f"value={value}")
             if extra_attrs:
                 for idx, (k, v) in enumerate(extra_attrs.items()):
-                    self.lines.append(f"T {x + 300} {y - 100 - idx * 200} 8 8 0 1 0 0 1")
+                    self.lines.append(f"T {x + 300} {y - 700 - idx * 200} 8 8 0 1 0 0 1")
                     self.lines.append(f"{k}={v}")
             self.lines.append("}")
 
@@ -61,9 +61,9 @@ class Sheet:
             self.add_net(px, py, px + length, py, netname)
 
     def add_2pin_wired(self, x, y, sym, refdes, value, pin_dy, net_l, net_r, footprint="0805"):
-        self.add_component(x, y, sym, refdes, value, {"footprint": footprint})
-        self.add_net(x - 400, y + pin_dy, x, y + pin_dy, net_l)
-        self.add_net(x + 900, y + pin_dy, x + 1300, y + pin_dy, net_r)
+        self.add_component(x, y, sym, refdes, value, {"footprint": footprint}, ref_dy=450, val_dy=-250)
+        self.add_net(x - 1000, y + pin_dy, x, y + pin_dy, net_l)
+        self.add_net(x + 900, y + pin_dy, x + 1900, y + pin_dy, net_r)
 
     def write(self, filename):
         path = os.path.join(SCH_DIR, filename)
@@ -81,27 +81,27 @@ s1.add_text(1000, 14200, "Note: +2V5 rail for future shared-bus PHY is deferred 
 
 # Barrel jack J1 (RA722PC): height=1000, right x=3800
 s1.add_component(2000, 10000, "power-jack-ra722pc.sym", "J1", "BARREL_5V")
-s1.add_pin_stub(3800, 10800, "right", "VIN_5V_RAW", 600)
-s1.add_pin_stub(3800, 10600, "right", "GND", 600)
-s1.add_pin_stub(3800, 10400, "right", "GND", 600)
+s1.add_pin_stub(3800, 10800, "right", "VIN_5V_RAW", 1100)
+s1.add_pin_stub(3800, 10600, "right", "GND", 1100)
+s1.add_pin_stub(3800, 10400, "right", "GND", 1100)
 
 # Fuse F1, Schottky D1, Regulator U5
-s1.add_2pin_wired(5200, 10800, "fuse-1.sym", "F1", "1A_POLY", 0, "VIN_5V_RAW", "VIN_5V_FUSED", "1206")
-s1.add_2pin_wired(7200, 10600, "diode-1.sym", "D1", "SS34", 200, "VIN_5V_FUSED", "+5V", "SMA")
+s1.add_2pin_wired(6600, 10800, "fuse-1.sym", "F1", "1A_POLY", 0, "VIN_5V_RAW", "VIN_5V_FUSED", "1206")
+s1.add_2pin_wired(10200, 10600, "diode-1.sym", "D1", "SS34", 200, "VIN_5V_FUSED", "+5V", "SMA")
 
-# AMS1117-3.3 (height=(2+2)*200=800, width=1200 -> left x=9500, right x=11300)
-s1.add_component(9500, 10200, "ams1117-33.sym", "U5", "AMS1117-3.3")
-s1.add_pin_stub(9500, 10800, "left", "+5V", 600)
-s1.add_pin_stub(9500, 10600, "left", "GND", 600)
-s1.add_pin_stub(11300, 10800, "right", "+3V3", 600)
+# AMS1117-3.3 (height=(2+2)*200=800, width=1200 -> left x=13800, right x=15600)
+s1.add_component(13800, 10200, "ams1117-33.sym", "U5", "AMS1117-3.3")
+s1.add_pin_stub(13800, 10800, "left", "+5V", 800)
+s1.add_pin_stub(13800, 10600, "left", "GND", 800)
+s1.add_pin_stub(15600, 10800, "right", "+3V3", 800)
 
 # Bulk & decoupling capacitors + Reset pull-up RC
-s1.add_2pin_wired(3000, 8200, "capacitor-2.sym", "C1", "100uF_16V", 200, "+5V", "GND", "ELEC_6MM")
-s1.add_2pin_wired(5500, 8200, "capacitor-1.sym", "C2", "100nF", 200, "+5V", "GND", "0805")
-s1.add_2pin_wired(8000, 8200, "capacitor-2.sym", "C3", "100uF_10V", 200, "+3V3", "GND", "ELEC_6MM")
-s1.add_2pin_wired(10500, 8200, "capacitor-1.sym", "C4", "100nF", 200, "+3V3", "GND", "0805")
-s1.add_2pin_wired(3000, 6200, "resistor-1.sym", "R1", "10k", 100, "+3V3", "CPLD_RST_N", "0805")
-s1.add_2pin_wired(5500, 6200, "capacitor-1.sym", "C5", "100nF", 200, "CPLD_RST_N", "GND", "0805")
+s1.add_2pin_wired(3000, 7800, "capacitor-2.sym", "C1", "100uF_16V", 200, "+5V", "GND", "ELEC_6MM")
+s1.add_2pin_wired(6800, 7800, "capacitor-1.sym", "C2", "100nF", 200, "+5V", "GND", "0805")
+s1.add_2pin_wired(10600, 7800, "capacitor-2.sym", "C3", "100uF_10V", 200, "+3V3", "GND", "ELEC_6MM")
+s1.add_2pin_wired(14400, 7800, "capacitor-1.sym", "C4", "100nF", 200, "+3V3", "GND", "0805")
+s1.add_2pin_wired(3000, 5600, "resistor-1.sym", "R1", "10k", 100, "+3V3", "CPLD_RST_N", "0805")
+s1.add_2pin_wired(6800, 5600, "capacitor-1.sym", "C5", "100nF", 200, "CPLD_RST_N", "GND", "0805")
 s1.write("01-power-and-reset.sch")
 
 
@@ -165,9 +165,9 @@ epm_nets = {
     95: "EXP_CTRL4", 96: "EXP_CTRL5", 97: "EXP_CTRL6", 98: "EXP_CTRL7", 99: "EXP_CTRL8", 100: None,
 }
 for p in range(1, 51):
-    s3.add_pin_stub(ex, ey_top - (p - 1) * 200, "left", epm_nets[p], 1000)
+    s3.add_pin_stub(ex, ey_top - (p - 1) * 200, "left", epm_nets[p], 1400)
 for p in range(51, 101):
-    s3.add_pin_stub(ex + 3200, ey_top - (p - 51) * 200, "right", epm_nets[p], 1000)
+    s3.add_pin_stub(ex + 3200, ey_top - (p - 51) * 200, "right", epm_nets[p], 1200)
 
 # 10-pin Altera JTAG Header J2 (height=1400, width=1400 -> right x=jx+2000)
 jx, jy = 11500, 10000
@@ -212,9 +212,9 @@ def place_sram(sheet, sx, sy, refdes, we_net, d5v_prefix, p30_net):
 def place_jumper(sheet, jx, jy, refdes, p30_net):
     sheet.add_component(jx, jy, "jumper3.sym", refdes, "PIN30_SEL")
     jy_top = jy + 1000 - 200
-    sheet.add_pin_stub(jx, jy_top, "left", "+5V", 600)
-    sheet.add_pin_stub(jx, jy_top - 200, "left", p30_net, 600)
-    sheet.add_pin_stub(jx, jy_top - 400, "left", "GND", 600)
+    sheet.add_pin_stub(jx, jy_top, "left", "+5V", 1200)
+    sheet.add_pin_stub(jx, jy_top - 200, "left", p30_net, 1200)
+    sheet.add_pin_stub(jx, jy_top - 400, "left", "GND", 1200)
 
 def place_xceiver(sheet, tx, ty, refdes, a_prefix, b_start):
     sheet.add_component(tx, ty, "sn74lvc4245a.sym", refdes, "SN74LVC4245A")
@@ -231,14 +231,14 @@ def place_xceiver(sheet, tx, ty, refdes, a_prefix, b_start):
         "GND", "GND",
     ]
     for idx, net in enumerate(left_nets):
-        sheet.add_pin_stub(tx, ty_top - idx * 200, "left", net, 800)
+        sheet.add_pin_stub(tx, ty_top - idx * 200, "left", net, 1400)
     for idx, net in enumerate(right_nets):
-        sheet.add_pin_stub(tx + 2600, ty_top - idx * 200, "right", net, 800)
+        sheet.add_pin_stub(tx + 2600, ty_top - idx * 200, "right", net, 900)
 
 place_sram(s4, 2500, 9500, "U2", "SRAM_WE_L_N", "SRAM_D5V_L", "SRAM_L_P30")
-place_jumper(s4, 7000, 12200, "JP1", "SRAM_L_P30")
+place_jumper(s4, 7800, 12200, "JP1", "SRAM_L_P30")
 place_sram(s4, 2500, 4000, "U3", "SRAM_WE_H_N", "SRAM_D5V_H", "SRAM_H_P30")
-place_jumper(s4, 7000, 6700, "JP2", "SRAM_H_P30")
-place_xceiver(s4, 10000, 10000, "U4", "SRAM_D5V_L", 0)
-place_xceiver(s4, 10000, 4500, "U6", "SRAM_D5V_H", 8)
+place_jumper(s4, 7800, 6700, "JP2", "SRAM_H_P30")
+place_xceiver(s4, 11800, 10000, "U4", "SRAM_D5V_L", 0)
+place_xceiver(s4, 11800, 4500, "U6", "SRAM_D5V_H", 8)
 s4.write("04-sram-and-levelshift.sch")

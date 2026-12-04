@@ -28,7 +28,7 @@
 | Lepton BOM Generation | `lepton-netlist -g bom2` | **PASS** | `generated/bom2.txt` |
 | Lepton Review Drawing Export | `lepton-export -f pdf` | **PASS** | `generated/01-power-and-reset.pdf` .. `04-sram-and-levelshift.pdf` |
 | Lepton DRC2 Netlist Check | `lepton-netlist -g drc2` | **PASS** | `generated/drc2.txt` — **No warnings found. No errors found.** |
-| Visual Inspection of Exported PDFs | Manual / GUI review | **NOT RUN (Pending)** | Visually inspect `generated/*.pdf` in a PDF viewer or `lepton-schematic` |
+| Visual Inspection of Exported Review Drawings | Inspected `generated/*.png` (`lepton-export -f png -d 150 -c`) | **PASS** | Refdes/value labels moved outside component boxes; stub lengths and spacing widened to eliminate overlaps across all 4 sheets |
 | Physical `TC551001PL-10` DIP-32 Pin-by-Pin Audit | Cross-checked vs `/home/fred/C/Guibe/TC551001APL_S.sym` | **PASS** | 32/32 pins match 100% electrically (JEDEC DIP-32); bottom-aligned Pin 30 (`CE2`/`VCC`/`A17`) jumper supports `HM62256ALP` (28-pin), `TC551001PL` (32-pin), and `HM628512`/`UM61512AK` (32-pin) on an overlapped 300/600-mil footprint |
 | PCB Layout / Gerbers / Fabrication | — | **NOT RUN (Out of Scope)** | Explicitly deferred until authorized |
 
