@@ -121,7 +121,7 @@ rp_left_nets = [
     "CPLD_RST_N", "GND", "MEM_512K_DET", None,
 ]
 rp_right_nets = [
-    None, "RP_VSYS", "GND", None, None, None, None, "GND",
+    None, "+5V", "GND", None, None, None, None, "GND",
     None, None, None, None, "GND", "CLK_50M", None, None,
     None, "GND", None, None,
 ]
@@ -130,8 +130,6 @@ for idx, net in enumerate(rp_left_nets):
 for idx, net in enumerate(rp_right_nets):
     s2.add_pin_stub(bx + 2800, y_top - idx * 200, "right", net, 1000)
 
-# Schottky diode D2 isolating +5V rail -> RP_VSYS
-s2.add_2pin_wired(10200, 8000, "diode-1.sym", "D2", "1N5819", 200, "+5V", "RP_VSYS", "SOD123")
 s2.write("02-rp2040-core.sch")
 
 
