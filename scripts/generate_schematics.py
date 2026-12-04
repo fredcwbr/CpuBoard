@@ -66,8 +66,12 @@ s1 = Sheet("Sheet 1: Power Entry (+5V Barrel Jack) & +3V3 Regulation")
 s1.add_text(1000, 14600, "Input: +5V Barrel Jack -> F1 (1A) -> D1 (SS34) -> +5V Rail -> U5 (AMS1117-3.3) -> +3V3 Rail", size=10)
 s1.add_text(1000, 14200, "Note: +2V5 rail for future shared-bus PHY is deferred to Rev 2 / expansion bridge.", size=10)
 
-# Barrel jack (2-pin header), Fuse, Schottky, 3.3V reg, bulk caps
-s1.add_component(2000, 10000, "header2-1.sym", "J1", "BARREL_5V", {"footprint": "BARREL_JACK_5V"})
+# Barrel jack (RA722PC), Fuse, Schottky, 3.3V reg, bulk caps
+s1.add_component(2000, 10000, "power-jack-ra722pc.sym", "J1", "BARREL_5V")
+# Right pins of power-jack-ra722pc.sym: height=(3+2)*200=1000, width=1200 -> right x=2000+1800=3800
+s1.add_pin_stub(3800, 10800, "right", "VIN_5V_RAW", 600)
+s1.add_pin_stub(3800, 10600, "right", "GND", 600)
+s1.add_pin_stub(3800, 10400, "right", "GND", 600)
 s1.add_component(4000, 10200, "fuse-1.sym", "F1", "1A_POLY", {"footprint": "1206"})
 s1.add_component(6000, 10200, "diode-1.sym", "D1", "SS34", {"footprint": "SMA"})
 s1.add_component(8500, 10000, "capacitor-2.sym", "C1", "100uF_16V", {"footprint": "ELEC_6MM"})

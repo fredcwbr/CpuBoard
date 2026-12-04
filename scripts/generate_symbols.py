@@ -182,3 +182,17 @@ write_sym(
     epm_right,
     width=2600,
 )
+
+# 5. Barrel Power Jack (RA722PC, matching footprints/Power_Jack.fp pads 2, 3, 4)
+write_sym(
+    "power-jack-ra722pc.sym",
+    "POWER_JACK_RA722PC",
+    "J",
+    "Power_Jack.fp",
+    "DC Barrel Power Jack (RA722PC, 3-pin: 2=Tip/+5V, 3=Sleeve/GND, 4=Shunt)",
+    "User-provided Power_Jack.fp (RA722PC)",
+    [],
+    [(2, "TIP_5V", "pwr"), (3, "SLEEVE_GND", "pwr"), (4, "SHUNT", "pas")],
+    width=1200,
+)
+

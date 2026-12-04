@@ -5,14 +5,27 @@ T 1000 14600 9 10 1 0 0 0 1
 Input: +5V Barrel Jack -> F1 (1A) -> D1 (SS34) -> +5V Rail -> U5 (AMS1117-3.3) -> +3V3 Rail
 T 1000 14200 9 10 1 0 0 0 1
 Note: +2V5 rail for future shared-bus PHY is deferred to Rev 2 / expansion bridge.
-C 2000 10000 1 0 0 header2-1.sym
+C 2000 10000 1 0 0 power-jack-ra722pc.sym
 {
 T 2300 10300 8 10 1 1 0 0 1
 refdes=J1
 T 2300 10100 8 10 1 1 0 0 1
 value=BARREL_5V
-T 2300 9900 8 8 0 1 0 0 1
-footprint=BARREL_JACK_5V
+}
+N 3800 10800 4400 10800 4
+{
+T 3850 10830 5 8 1 1 0 0 1
+netname=VIN_5V_RAW
+}
+N 3800 10600 4400 10600 4
+{
+T 3850 10630 5 8 1 1 0 0 1
+netname=GND
+}
+N 3800 10400 4400 10400 4
+{
+T 3850 10430 5 8 1 1 0 0 1
+netname=GND
 }
 C 4000 10200 1 0 0 fuse-1.sym
 {
