@@ -162,7 +162,7 @@ epm_nets = {
     79: "GND", 80: "+3V3",
     81: "EXP_AD8", 82: "EXP_AD9", 83: "EXP_AD10", 84: "EXP_AD11", 85: "EXP_AD12", 86: "EXP_AD13", 87: "EXP_AD14", 88: "EXP_AD15",
     89: "EXP_CTRL0", 90: "EXP_CTRL1", 91: "EXP_CTRL2", 92: "EXP_CTRL3", 93: "GND", 94: "+3V3",
-    95: "EXP_CTRL4", 96: "EXP_CTRL5", 97: "EXP_CTRL6", 98: "EXP_CTRL7", 99: "EXP_CTRL8", 100: None,
+    95: "EXP_CTRL4", 96: "EXP_CTRL5", 97: "EXP_CTRL6", 98: "EXP_CTRL7", 99: "EXP_CTRL8", 100: "SRAM_A17",
 }
 for p in range(1, 51):
     s3.add_pin_stub(ex, ey_top - (p - 1) * 200, "left", epm_nets[p], 1400)
@@ -202,7 +202,7 @@ def place_sram(sheet, sx, sy, refdes, we_net, d5v_prefix, p30_net):
     for i in range(17):
         sheet.add_pin_stub(sx, sy_top - i * 200, "left", f"SA{i}", 800)
     right_nets = [
-        "+5V", "GND", None, "SRAM_CE_N", p30_net, "SRAM_OE_N", we_net,
+        "+5V", "GND", "SRAM_A17", "SRAM_CE_N", p30_net, "SRAM_OE_N", we_net,
         f"{d5v_prefix}0", f"{d5v_prefix}1", f"{d5v_prefix}2", f"{d5v_prefix}3",
         f"{d5v_prefix}4", f"{d5v_prefix}5", f"{d5v_prefix}6", f"{d5v_prefix}7",
     ]
