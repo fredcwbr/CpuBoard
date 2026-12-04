@@ -41,3 +41,4 @@
 3. **Texas Instruments**, *SN74LVC4245A Octal Bus Transceiver and 3.3-V to 5-V Shifter with 3-State Outputs* (`SCAS375`, 24-pin), accessed 2026-12-04.
 4. **Raspberry Pi / VCC-GND Studio**, *RP2040 Datasheet* & *YD-RP2040 Core Board Pinout*, accessed 2026-12-04.
 5. **Lepton EDA**, Installed documentation at `/usr/share/doc/lepton-eda` (version `1.9.18.20220529`).
+6. **Kai-Martin Knaak (gedasymbols.org)**, Supplemental Lepton/gEDA symbols and PCB footprints: `http://www.gedasymbols.org/user/kai_martin_knaak/` (local mirror at `/home/fred/sketchbook_bkp/Bima01/footprints/www/user/kaimartin_knaak`).
