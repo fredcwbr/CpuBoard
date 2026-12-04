@@ -21,13 +21,13 @@
 
 | Check | Tool / Method | Result | Supporting Log / Notes |
 |---|---|---|---|
-| Custom Lepton Symbols (`epm240t100`, `tc551001pl`, `sn74lvc4245a`, `yd-rp2040`) | `lepton-symcheck -v` | **PASS** | `generated/symcheck.log` — 0 errors across all 4 symbols (196 pins total) |
+| Custom Lepton Symbols (9 project-local `.sym` files) | `lepton-symcheck -v` | **PASS** | `generated/symcheck.log` — 0 errors across all 9 symbols |
 | HDL Functional Verification (256 window×page combos, byte-lane isolation, last addr `0x1FFFF`, aliasing, reset safety, bus contention) | `iverilog -g2001 -Wall` + `vvp` | **PASS** | `generated/sim.log` — **ALL TESTS PASSED (0 errors, 261 SRAM writes verified)**; waveform in `generated/tb_cpuboard_cpld.vcd` (open with `gtkwave`) |
 | MAX II `EPM240T100C5` Synthesis & Pin Fit | Quartus II 13.1 (`quartus_sh --flow compile`) | **PASS** | **192 / 240 LEs (80%)**, **79 / 80 user I/O pins** fitted with 0 errors; `clk_50m` promoted to `GCLK0` (`PIN_12`) |
 | MAX II `EPM240T100C5` Static Timing Analysis (50 MHz / 20.0 ns) | Quartus II 13.1 TimeQuest (`quartus_sta`) | **PASS** | Setup slack **+8.094 ns**, Hold slack **+1.376 ns**, Recovery **+14.088 ns**, Removal **+5.358 ns**, Min PW **+9.734 ns** (0 TNS) |
 | Lepton BOM Generation | `lepton-netlist -g bom2` | **PASS** | `generated/bom2.txt` |
-| Lepton Review Drawing Export | `lepton-export -f pdf` | **PASS (with 1 missing symbol warning)** | `generated/01-power-and-reset.pdf` .. `04-sram-and-levelshift.pdf`; `header2-1.sym` on Sheet 1 needs replacement with an installed 2-pin connector symbol |
-| Lepton DRC2 Netlist Check | `lepton-netlist -g drc2` | **FAIL (expected stub/unconnected items)** | `generated/drc2.txt` — reports expected single-pin / deferred expansion & JTAG header stubs that need final wiring on Sheet 1 & Sheet 3 |
+| Lepton Review Drawing Export | `lepton-export -f pdf` | **PASS** | `generated/01-power-and-reset.pdf` .. `04-sram-and-levelshift.pdf` |
+| Lepton DRC2 Netlist Check | `lepton-netlist -g drc2` | **PASS** | `generated/drc2.txt` — **No warnings found. No errors found.** |
 | Visual Inspection of Exported PDFs | Manual / GUI review | **NOT RUN (Pending)** | Visually inspect `generated/*.pdf` in a PDF viewer or `lepton-schematic` |
 | Physical `TC551001PL-10` DIP-32 Pin-by-Pin Audit | Cross-checked vs `/home/fred/C/Guibe/TC551001APL_S.sym` | **PASS** | 32/32 pins match 100% electrically (JEDEC DIP-32); bottom-aligned Pin 30 (`CE2`/`VCC`/`A17`) jumper supports `HM62256ALP` (28-pin), `TC551001PL` (32-pin), and `HM628512`/`UM61512AK` (32-pin) on an overlapped 300/600-mil footprint |
 | PCB Layout / Gerbers / Fabrication | — | **NOT RUN (Out of Scope)** | Explicitly deferred until authorized |

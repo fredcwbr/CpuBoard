@@ -196,3 +196,62 @@ write_sym(
     width=1200,
 )
 
+# 6. 3-Pin Multi-SRAM Pin 30 Jumper (1=+5V, 2=SRAM_P30, 3=OPT_A17_GND)
+write_sym(
+    "jumper3.sym",
+    "JUMPER_3P",
+    "JP",
+    "HDR_1X3_2.54MM",
+    "3-Pin Jumper (1=+5V for 28p VCC / 32p CE2, 2=SRAM Pin 30, 3=A17/GND)",
+    "Standard 2.54mm 3-pin header",
+    [(1, "P1_5V", "pas"), (2, "P2_COM", "pas"), (3, "P3_OPT", "pas")],
+    [],
+    width=1000,
+)
+
+# 7. AMS1117-3.3 Linear Regulator (SOT-223)
+write_sym(
+    "ams1117-33.sym",
+    "AMS1117-3.3",
+    "U",
+    "SOT223",
+    "1A 3.3V Low-Dropout Linear Regulator",
+    "AMS1117 Datasheet",
+    [(3, "VIN", "pwr"), (1, "GND", "pwr")],
+    [(2, "VOUT", "pwr")],
+    width=1200,
+)
+
+# 8. 10-Pin Altera JTAG Header (Standard USB-Blaster pinout)
+write_sym(
+    "jtag-10p.sym",
+    "ALTERA_JTAG_10P",
+    "J",
+    "HDR_2X5_2.54MM",
+    "Standard 10-Pin Altera JTAG Header (USB-Blaster)",
+    "Intel/Altera MAX II Device Handbook",
+    [(1, "TCK", "pas"), (3, "TDO", "pas"), (5, "TMS", "pas"), (7, "NC_7", "pas"), (9, "TDI", "pas")],
+    [(2, "GND_2", "pwr"), (4, "VCC_3V3", "pwr"), (6, "NC_6", "pas"), (8, "NC_8", "pas"), (10, "GND_10", "pwr")],
+    width=1400,
+)
+
+# 9. 26-Pin Shared-Bus Expansion Header (Option A: 25 CPLD I/Os + GND)
+exp_left = [(i + 1, f"EXP_AD{i}", "pas") for i in range(13)]
+exp_right = (
+    [(14, "EXP_AD13", "pas"), (15, "EXP_AD14", "pas"), (16, "EXP_AD15", "pas")]
+    + [(17 + i, f"EXP_CTRL{i}", "pas") for i in range(9)]
+    + [(26, "GND", "pwr")]
+)
+write_sym(
+    "exp-bus-26p.sym",
+    "EXP_BUS_26P",
+    "J",
+    "HDR_2X13_2.54MM",
+    "26-Pin Shared-Bus Expansion Header (Option A, Rev 1 Deferred)",
+    "CPUBOARD Rev 1 Architecture",
+    exp_left,
+    exp_right,
+    width=1800,
+)
+
+
