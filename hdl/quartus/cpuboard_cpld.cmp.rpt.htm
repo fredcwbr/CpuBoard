@@ -1,0 +1,85 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<HTML><HEAD>
+<TITLE>Compilation report for cpuboard_cpld</TITLE>
+
+<link rel="stylesheet" type="text/css" href="cpuboard_cpld.cmp.rpt.htm_files/css/reset.css">
+<link rel="stylesheet" type="text/css" href="cpuboard_cpld.cmp.rpt.htm_files/css/base.css">
+<link rel="stylesheet" type="text/css" href="cpuboard_cpld.cmp.rpt.htm_files/css/jquery-ui.css">
+<link rel="stylesheet" type="text/css" href="cpuboard_cpld.cmp.rpt.htm_files/css/jquery.layout-latest.css">
+<link rel="stylesheet" type="text/css" href="cpuboard_cpld.cmp.rpt.htm_files/css/override.css">
+
+<script type="text/javascript" src="cpuboard_cpld.cmp.rpt.htm_files/js/jquery-1.7.2.min.js"></script>
+<script type="text/javascript" src="cpuboard_cpld.cmp.rpt.htm_files/js/jquery-ui.min.js"></script>
+<script type="text/javascript" src="cpuboard_cpld.cmp.rpt.htm_files/js/jquery.layout-latest.js"></script>
+
+<script type="text/javascript">
+
+// jQuery Ready event
+$(document).ready(function () {
+		$("#main_layout").show().layout({
+				west: {
+					size: 300
+				},
+				center: {
+					// This is needed because the center pane contains an iframe.
+					// https://groups.google.com/d/msg/jquery-ui-layout/qT4rnGxnvYA/CH55dRwdWJoJ
+					maskContents: true
+				}
+		});
+		$(".toc_entry").hover(
+			// mouse enter
+			function (event) {
+				$(this).addClass("ui-state-highlight");
+			},
+			// mouse leave
+			function (event) {
+				$(this).removeClass("ui-state-highlight");
+			}
+		);
+		// When the user clicks on a TOC entry, display the content
+		// in the View pane.
+		$(".toc_entry").click(function (event) {
+				var title = $(this).html();
+				var filename = $(this).attr("id").substr(4) + ".htm";
+				var view = $("#view_content");
+				view.attr("src", "cpuboard_cpld.cmp.rpt.htm_files/" + filename);
+				$("#view_title").html(title);
+				// Expand/collapse folders.
+				var parent_li = $(this).parent();
+				if (parent_li.hasClass("rdb_closed_folder"))
+				{
+					parent_li.removeClass("rdb_closed_folder");
+					parent_li.addClass("rdb_opened_folder");
+					parent_li.children("div").show();
+				}
+				else if (parent_li.hasClass("rdb_opened_folder"))
+				{
+					parent_li.removeClass("rdb_opened_folder");
+					parent_li.addClass("rdb_closed_folder");
+					parent_li.children("div").hide();
+				}
+		});
+});
+
+</script>
+
+</HEAD>
+
+<BODY>
+<div id="main_layout" style="height:100%;display:none">
+	<div class="ui-layout-north">
+		<h1 class="ui-widget-header" style="padding:10px">Compilation report for cpuboard_cpld</h1>
+	</div>
+	<div class="ui-layout-center ui-widget-content">
+		<div class="ui-widget-header" id="view_title">Data not available</div>
+		<div class="ui-layout-content ui-widget-content" id="view_container" style="padding:0;overflow:hidden"><iframe id="view_content"></iframe></div>
+	</div>
+
+	<div class="ui-layout-west">
+		<div class="ui-widget-header">Table of Contents</div>
+		<div class="ui-layout-content ui-widget-content" id="toc" style="padding:0"><ul><li class="rdb_text_type"><span class="toc_entry" id="toc_1">Legal Notice</span></li><li class="rdb_summary_table_type"><span class="toc_entry" id="toc_2">Flow Summary</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_3">Flow Settings</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_4">Flow Non-Default Global Settings</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_5">Flow Elapsed Time</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_6">Flow OS Summary</span></li><li class="rdb_text_type"><span class="toc_entry" id="toc_7">Flow Log</span></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_8">Analysis &amp; Synthesis</span><div style="display:none"><ul><li class="rdb_summary_table_type"><span class="toc_entry" id="toc_9">Analysis &amp; Synthesis Summary</span></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_10">Settings</span><div style="display:none"><ul><li class="rdb_table_type"><span class="toc_entry" id="toc_11">Analysis &amp; Synthesis Settings</span></li></ul></div></li><li class="rdb_table_type"><span class="toc_entry" id="toc_12">Parallel Compilation</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_13">Analysis &amp; Synthesis Source Files Read</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_14">Analysis &amp; Synthesis Resource Usage Summary</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_15">Analysis &amp; Synthesis Resource Utilization by Entity</span></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_16">State Machines</span><div style="display:none"><ul><li class="rdb_table_type"><span class="toc_entry" id="toc_17">State Machine - |cpuboard_cpld|state</span></li></ul></div></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_18">Analysis &amp; Synthesis Optimization Results</span><div style="display:none"><ul><li class="rdb_closed_folder"><span class="toc_entry" id="toc_19">Register Statistics</span><div style="display:none"><ul><li class="rdb_table_type"><span class="toc_entry" id="toc_20">Registers Removed During Synthesis</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_21">General Register Statistics</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_22">Inverted Register Statistics</span></li></ul></div></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_23">Multiplexer Statistics</span><div style="display:none"><ul><li class="rdb_table_type"><span class="toc_entry" id="toc_24">Multiplexer Restructuring Statistics (Restructuring Performed)</span></li></ul></div></li></ul></div></li><li class="rdb_unknown_type"><span class="toc_entry" id="toc_25">Analysis &amp; Synthesis Equations</span></li><li class="rdb_messages_type"><span class="toc_entry" id="toc_26">Analysis &amp; Synthesis Messages</span></li></ul></div></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_27">Fitter</span><div style="display:none"><ul><li class="rdb_summary_table_type"><span class="toc_entry" id="toc_28">Fitter Summary</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_29">Fitter Settings</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_30">Parallel Compilation</span></li><li class="rdb_unknown_type"><span class="toc_entry" id="toc_31">Fitter Equations</span></li><li class="rdb_pin_type"><span class="toc_entry" id="toc_32">Pin-Out File</span></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_33">Resource Section</span><div style="display:none"><ul><li class="rdb_table_type"><span class="toc_entry" id="toc_34">Fitter Resource Usage Summary</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_35">Input Pins</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_36">Output Pins</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_37">Bidir Pins</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_38">I/O Bank Usage</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_39">All Package Pins</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_40">Output Pin Default Load For Reported TCO</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_41">Fitter Resource Utilization by Entity</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_42">Delay Chain Summary</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_43">Control Signals</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_44">Global &amp; Other Fast Signals</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_45">Non-Global High Fan-Out Signals</span></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_46">Logic and Routing Section</span><div style="display:none"><ul><li class="rdb_table_type"><span class="toc_entry" id="toc_47">Routing Usage Summary</span></li><li class="rdb_chart_type"><span class="toc_entry" id="toc_48">LAB Logic Elements</span></li><li class="rdb_chart_type"><span class="toc_entry" id="toc_49">LAB-wide Signals</span></li><li class="rdb_chart_type"><span class="toc_entry" id="toc_50">LAB Signals Sourced</span></li><li class="rdb_chart_type"><span class="toc_entry" id="toc_51">LAB Signals Sourced Out</span></li><li class="rdb_chart_type"><span class="toc_entry" id="toc_52">LAB Distinct Inputs</span></li></ul></div></li></ul></div></li><li class="rdb_table_type"><span class="toc_entry" id="toc_53">Fitter Device Options</span></li><li class="rdb_messages_type"><span class="toc_entry" id="toc_54">Fitter Messages</span></li><li class="rdb_messages_type"><span class="toc_entry" id="toc_55">Fitter Suppressed Messages</span></li></ul></div></li><li class="rdb_messages_type"><span class="toc_entry" id="toc_56">Flow Messages</span></li><li class="rdb_messages_type"><span class="toc_entry" id="toc_57">Flow Suppressed Messages</span></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_58">Assembler</span><div style="display:none"><ul><li class="rdb_summary_table_type"><span class="toc_entry" id="toc_59">Assembler Summary</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_60">Assembler Settings</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_61">Assembler Generated Files</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_62">Assembler Device Options: cpuboard_cpld.pof</span></li><li class="rdb_messages_type"><span class="toc_entry" id="toc_63">Assembler Messages</span></li></ul></div></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_64">TimeQuest Timing Analyzer</span><div style="display:none"><ul><li class="rdb_text_type"><span class="toc_entry" id="toc_65">Legal Notice</span></li><li class="rdb_summary_table_type"><span class="toc_entry" id="toc_66">TimeQuest Timing Analyzer Summary</span></li><li class="rdb_table_type"><span class="toc_entry" id="toc_67">Parallel Compilation</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_68">SDC File List</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_69">Clocks</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_70">Fmax Summary</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_71">Setup Summary</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_72">Hold Summary</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_73">Recovery Summary</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_74">Removal Summary</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_75">Minimum Pulse Width Summary</span></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_76">Worst-Case Timing Paths</span><div style="display:none"><ul><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_77">Setup: &apos;clk_50m&apos;</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_78">Hold: &apos;clk_50m&apos;</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_79">Recovery: &apos;clk_50m&apos;</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_80">Removal: &apos;clk_50m&apos;</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_81">Minimum Pulse Width: &apos;clk_50m&apos;</span></li></ul></div></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_82">Datasheet Report</span><div style="display:none"><ul><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_83">Setup Times</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_84">Hold Times</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_85">Clock to Output Times</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_86">Minimum Clock to Output Times</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_87">Propagation Delay</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_88">Minimum Propagation Delay</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_89">Output Enable Times</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_90">Minimum Output Enable Times</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_91">Output Disable Times</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_92">Minimum Output Disable Times</span></li></ul></div></li><li class="rdb_closed_folder"><span class="toc_entry" id="toc_93">Clock Transfers</span><div style="display:none"><ul><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_94">Setup Transfers</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_95">Hold Transfers</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_96">Recovery Transfers</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_97">Removal Transfers</span></li></ul></div></li><li class="rdb_text_type"><span class="toc_entry" id="toc_98">Report TCCS</span></li><li class="rdb_text_type"><span class="toc_entry" id="toc_99">Report RSKM</span></li><li class="rdb_timing_table_type"><span class="toc_entry" id="toc_100">Unconstrained Paths</span></li><li class="rdb_messages_type"><span class="toc_entry" id="toc_101">TimeQuest Timing Analyzer Messages</span></li></ul></div></li></ul></div>
+	</div>
+</div>
+<noscript>JavaScript must be enabled to view the report.</noscript>
+</BODY>
+</HTML>
