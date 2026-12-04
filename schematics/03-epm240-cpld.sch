@@ -263,42 +263,42 @@ netname=SA13
 N 7200 12200 8400 12200 4
 {
 T 7250 12230 5 8 1 1 0 0 1
-netname=SD0
+netname=SD7
 }
 N 7200 12000 8400 12000 4
 {
 T 7250 12030 5 8 1 1 0 0 1
-netname=SD1
+netname=SD6
 }
 N 7200 11800 8400 11800 4
 {
 T 7250 11830 5 8 1 1 0 0 1
-netname=SD2
+netname=SD5
 }
 N 7200 11600 8400 11600 4
 {
 T 7250 11630 5 8 1 1 0 0 1
-netname=SD3
+netname=SD4
 }
 N 7200 11400 8400 11400 4
 {
 T 7250 11430 5 8 1 1 0 0 1
-netname=SD4
+netname=SD3
 }
 N 7200 11200 8400 11200 4
 {
 T 7250 11230 5 8 1 1 0 0 1
-netname=SD5
+netname=SD2
 }
 N 7200 11000 8400 11000 4
 {
 T 7250 11030 5 8 1 1 0 0 1
-netname=SD6
+netname=SD1
 }
 N 7200 10800 8400 10800 4
 {
 T 7250 10830 5 8 1 1 0 0 1
-netname=SD7
+netname=SD0
 }
 N 7200 10600 8400 10600 4
 {
@@ -313,12 +313,12 @@ netname=GND
 N 7200 10200 8400 10200 4
 {
 T 7250 10230 5 8 1 1 0 0 1
-netname=SD8
+netname=SD15
 }
 N 7200 10000 8400 10000 4
 {
 T 7250 10030 5 8 1 1 0 0 1
-netname=SD9
+netname=SD14
 }
 N 7200 9800 8400 9800 4
 {
@@ -328,7 +328,7 @@ netname=+3V3
 N 7200 9600 8400 9600 4
 {
 T 7250 9630 5 8 1 1 0 0 1
-netname=SD10
+netname=SD13
 }
 N 7200 9400 8400 9400 4
 {
@@ -338,27 +338,27 @@ netname=GND
 N 7200 9200 8400 9200 4
 {
 T 7250 9230 5 8 1 1 0 0 1
-netname=SD11
+netname=SD12
 }
 N 7200 9000 8400 9000 4
 {
 T 7250 9030 5 8 1 1 0 0 1
-netname=SD12
+netname=SD11
 }
 N 7200 8800 8400 8800 4
 {
 T 7250 8830 5 8 1 1 0 0 1
-netname=SD13
+netname=SD10
 }
 N 7200 8600 8400 8600 4
 {
 T 7250 8630 5 8 1 1 0 0 1
-netname=SD14
+netname=SD9
 }
 N 7200 8400 8400 8400 4
 {
 T 7250 8430 5 8 1 1 0 0 1
-netname=SD15
+netname=SD8
 }
 N 7200 8200 8400 8200 4
 {

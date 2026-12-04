@@ -458,52 +458,52 @@ begin netlist v1 netlist
 	conn SA16 U2 2
 	conn SA16 U3 2
 
-	conn SD0 U1 51
+	conn SD0 U1 58
 	conn SD0 U4 21
 
-	conn SD1 U1 52
+	conn SD1 U1 57
 	conn SD1 U4 20
 
-	conn SD2 U1 53
+	conn SD2 U1 56
 	conn SD2 U4 19
 
-	conn SD3 U1 54
+	conn SD3 U1 55
 	conn SD3 U4 18
 
-	conn SD4 U1 55
+	conn SD4 U1 54
 	conn SD4 U4 17
 
-	conn SD5 U1 56
+	conn SD5 U1 53
 	conn SD5 U4 16
 
-	conn SD6 U1 57
+	conn SD6 U1 52
 	conn SD6 U4 15
 
-	conn SD7 U1 58
+	conn SD7 U1 51
 	conn SD7 U4 14
 
-	conn SD8 U1 61
+	conn SD8 U1 70
 	conn SD8 U6 21
 
-	conn SD9 U1 62
+	conn SD9 U1 69
 	conn SD9 U6 20
 
-	conn SD10 U1 64
+	conn SD10 U1 68
 	conn SD10 U6 19
 
-	conn SD11 U1 66
+	conn SD11 U1 67
 	conn SD11 U6 18
 
-	conn SD12 U1 67
+	conn SD12 U1 66
 	conn SD12 U6 17
 
-	conn SD13 U1 68
+	conn SD13 U1 64
 	conn SD13 U6 16
 
-	conn SD14 U1 69
+	conn SD14 U1 62
 	conn SD14 U6 15
 
-	conn SD15 U1 70
+	conn SD15 U1 61
 	conn SD15 U6 14
 
 	conn SRAM_A17 U1 30
