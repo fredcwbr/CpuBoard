@@ -34,7 +34,7 @@ refdes=F1
 T 6900 10550 8 10 1 1 0 0 1
 value=1A_POLY
 T 6900 10100 8 8 0 1 0 0 1
-footprint=1206
+footprint=acy(200)
 }
 N 5600 10800 6600 10800 4
 {
@@ -53,7 +53,7 @@ refdes=D1
 T 10500 10350 8 10 1 1 0 0 1
 value=SS34
 T 10500 9900 8 8 0 1 0 0 1
-footprint=1206
+footprint=acy(200)
 }
 N 9200 10800 10200 10800 4
 {
@@ -94,7 +94,7 @@ refdes=C1
 T 3300 7550 8 10 1 1 0 0 1
 value=100uF_16V
 T 3300 7100 8 8 0 1 0 0 1
-footprint=rcy(250)
+footprint=rcy(200)
 }
 N 2000 8000 3000 8000 4
 {
@@ -113,7 +113,7 @@ refdes=C2
 T 7100 7550 8 10 1 1 0 0 1
 value=100nF
 T 7100 7100 8 8 0 1 0 0 1
-footprint=0805
+footprint=rcy(200)
 }
 N 5800 8000 6800 8000 4
 {
@@ -132,7 +132,7 @@ refdes=C3
 T 10900 7550 8 10 1 1 0 0 1
 value=100uF_10V
 T 10900 7100 8 8 0 1 0 0 1
-footprint=rcy(250)
+footprint=rcy(200)
 }
 N 9600 8000 10600 8000 4
 {
@@ -151,7 +151,7 @@ refdes=C4
 T 14700 7550 8 10 1 1 0 0 1
 value=100nF
 T 14700 7100 8 8 0 1 0 0 1
-footprint=0805
+footprint=rcy(200)
 }
 N 13400 8000 14400 8000 4
 {
@@ -170,7 +170,7 @@ refdes=R1
 T 3300 5350 8 10 1 1 0 0 1
 value=10k
 T 3300 4900 8 8 0 1 0 0 1
-footprint=0805
+footprint=acy(200)
 }
 N 2000 5700 3000 5700 4
 {
@@ -189,7 +189,7 @@ refdes=C5
 T 7100 5350 8 10 1 1 0 0 1
 value=100nF
 T 7100 4900 8 8 0 1 0 0 1
-footprint=0805
+footprint=rcy(200)
 }
 N 5800 5800 6800 5800 4
 {

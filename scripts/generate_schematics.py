@@ -60,7 +60,7 @@ class Sheet:
         else:
             self.add_net(px, py, px + length, py, netname)
 
-    def add_2pin_wired(self, x, y, sym, refdes, value, pin_dy, net_l, net_r, footprint="0805"):
+    def add_2pin_wired(self, x, y, sym, refdes, value, pin_dy, net_l, net_r, footprint="acy(200)"):
         self.add_component(x, y, sym, refdes, value, {"footprint": footprint}, ref_dy=450, val_dy=-250)
         self.add_net(x - 1000, y + pin_dy, x, y + pin_dy, net_l)
         self.add_net(x + 900, y + pin_dy, x + 1900, y + pin_dy, net_r)
@@ -86,8 +86,8 @@ s1.add_pin_stub(3800, 10600, "right", "GND", 1100)
 s1.add_pin_stub(3800, 10400, "right", "GND", 1100)
 
 # Fuse F1, Schottky D1, Regulator U5
-s1.add_2pin_wired(6600, 10800, "fuse-1.sym", "F1", "1A_POLY", 0, "VIN_5V_RAW", "VIN_5V_FUSED", "1206")
-s1.add_2pin_wired(10200, 10600, "diode-1.sym", "D1", "SS34", 200, "VIN_5V_FUSED", "+5V", "1206")
+s1.add_2pin_wired(6600, 10800, "fuse-1.sym", "F1", "1A_POLY", 0, "VIN_5V_RAW", "VIN_5V_FUSED", "acy(200)")
+s1.add_2pin_wired(10200, 10600, "diode-1.sym", "D1", "SS34", 200, "VIN_5V_FUSED", "+5V", "acy(200)")
 
 # AMS1117-3.3 (height=(2+2)*200=800, width=1200 -> left x=13800, right x=15600)
 s1.add_component(13800, 10200, "ams1117-33.sym", "U5", "AMS1117-3.3")
@@ -96,12 +96,12 @@ s1.add_pin_stub(13800, 10600, "left", "GND", 800)
 s1.add_pin_stub(15600, 10800, "right", "+3V3", 800)
 
 # Bulk & decoupling capacitors + Reset pull-up RC
-s1.add_2pin_wired(3000, 7800, "capacitor-2.sym", "C1", "100uF_16V", 200, "+5V", "GND", "rcy(250)")
-s1.add_2pin_wired(6800, 7800, "capacitor-1.sym", "C2", "100nF", 200, "+5V", "GND", "0805")
-s1.add_2pin_wired(10600, 7800, "capacitor-2.sym", "C3", "100uF_10V", 200, "+3V3", "GND", "rcy(250)")
-s1.add_2pin_wired(14400, 7800, "capacitor-1.sym", "C4", "100nF", 200, "+3V3", "GND", "0805")
-s1.add_2pin_wired(3000, 5600, "resistor-1.sym", "R1", "10k", 100, "+3V3", "CPLD_RST_N", "0805")
-s1.add_2pin_wired(6800, 5600, "capacitor-1.sym", "C5", "100nF", 200, "CPLD_RST_N", "GND", "0805")
+s1.add_2pin_wired(3000, 7800, "capacitor-2.sym", "C1", "100uF_16V", 200, "+5V", "GND", "rcy(200)")
+s1.add_2pin_wired(6800, 7800, "capacitor-1.sym", "C2", "100nF", 200, "+5V", "GND", "rcy(200)")
+s1.add_2pin_wired(10600, 7800, "capacitor-2.sym", "C3", "100uF_10V", 200, "+3V3", "GND", "rcy(200)")
+s1.add_2pin_wired(14400, 7800, "capacitor-1.sym", "C4", "100nF", 200, "+3V3", "GND", "rcy(200)")
+s1.add_2pin_wired(3000, 5600, "resistor-1.sym", "R1", "10k", 100, "+3V3", "CPLD_RST_N", "acy(200)")
+s1.add_2pin_wired(6800, 5600, "capacitor-1.sym", "C5", "100nF", 200, "CPLD_RST_N", "GND", "rcy(200)")
 s1.write("01-power-and-reset.sch")
 
 
@@ -238,12 +238,12 @@ s4.add_pin_stub(7800, 9800, "left", "+5V", 1200)
 s4.add_pin_stub(7800, 9600, "left", "SRAM_P30", 1200)
 
 # R3 (2k2) pull-up between JP1 pin 2 (+5V) and pin 3 (SRAM_P30)
-s4.add_2pin_wired(7800, 7400, "resistor-1.sym", "R3", "2k2", 100, "+5V", "SRAM_P30", "0805")
+s4.add_2pin_wired(7800, 7400, "resistor-1.sym", "R3", "2k2", 100, "+5V", "SRAM_P30", "acy(200)")
 
 # Voltage divider on SRAM_VDD (Pin 32) -> MEM_512K_DET (RP2040 GP14):
 # R4 (4k7) top + R2 (8k2) bottom -> 5V * 8.2 / 12.9 = 3.18V when JP1=1-2; 0V when JP1=2-3
-s4.add_2pin_wired(7800, 5600, "resistor-1.sym", "R4", "4k7", 100, "SRAM_VDD", "MEM_512K_DET", "0805")
-s4.add_2pin_wired(7800, 3800, "resistor-1.sym", "R2", "8k2", 100, "MEM_512K_DET", "GND", "0805")
+s4.add_2pin_wired(7800, 5600, "resistor-1.sym", "R4", "4k7", 100, "SRAM_VDD", "MEM_512K_DET", "acy(200)")
+s4.add_2pin_wired(7800, 3800, "resistor-1.sym", "R2", "8k2", 100, "MEM_512K_DET", "GND", "acy(200)")
 s4.write("04-sram-and-levelshift.sch")
 
 
@@ -281,16 +281,16 @@ for idx, net in enumerate(["RS232_DCD1", "RS232_RTS_CTS1", "RS232_RTS_CTS1", Non
     s5.add_pin_stub(13200, 8400 - idx * 200, "right", net, 1200)
 
 # DCD Sense Zener Clamps (+/-12V RS-232 -> +3.3V / -0.6V safe for RP2040 GP20/GP22)
-s5.add_2pin_wired(3000, 1600, "resistor-1.sym", "R5", "22k", 100, "RS232_DCD0", "UART0_DCD", "0805")
-s5.add_2pin_wired(6600, 1500, "diode-1.sym", "D3", "BZT52C3V3", 200, "GND", "UART0_DCD", "SOD123")
-s5.add_2pin_wired(10200, 1600, "resistor-1.sym", "R6", "22k", 100, "RS232_DCD1", "UART1_DCD", "0805")
-s5.add_2pin_wired(13800, 1500, "diode-1.sym", "D4", "BZT52C3V3", 200, "GND", "UART1_DCD", "SOD123")
+s5.add_2pin_wired(3000, 1600, "resistor-1.sym", "R5", "22k", 100, "RS232_DCD0", "UART0_DCD", "acy(200)")
+s5.add_2pin_wired(6600, 1500, "diode-1.sym", "D3", "BZT52C3V3", 200, "GND", "UART0_DCD", "acy(200)")
+s5.add_2pin_wired(10200, 1600, "resistor-1.sym", "R6", "22k", 100, "RS232_DCD1", "UART1_DCD", "acy(200)")
+s5.add_2pin_wired(13800, 1500, "diode-1.sym", "D4", "BZT52C3V3", 200, "GND", "UART1_DCD", "acy(200)")
 
 # Charge-pump (4x 330nF) & decoupling (1uF) capacitors
-s5.add_2pin_wired(3000, 5200, "capacitor-1.sym", "C6", "330nF", 200, "C1_P", "C1_N", "0805")
-s5.add_2pin_wired(6600, 5200, "capacitor-1.sym", "C7", "330nF", 200, "C2_P", "C2_N", "0805")
-s5.add_2pin_wired(10200, 5200, "capacitor-1.sym", "C8", "330nF", 200, "V_POS", "GND", "0805")
-s5.add_2pin_wired(3000, 3400, "capacitor-1.sym", "C9", "330nF", 200, "V_NEG", "GND", "0805")
-s5.add_2pin_wired(6600, 3400, "capacitor-1.sym", "C10", "1uF", 200, "+3V3", "GND", "0805")
+s5.add_2pin_wired(3000, 5200, "capacitor-1.sym", "C6", "330nF", 200, "C1_P", "C1_N", "rcy(200)")
+s5.add_2pin_wired(6600, 5200, "capacitor-1.sym", "C7", "330nF", 200, "C2_P", "C2_N", "rcy(200)")
+s5.add_2pin_wired(10200, 5200, "capacitor-1.sym", "C8", "330nF", 200, "V_POS", "GND", "rcy(200)")
+s5.add_2pin_wired(3000, 3400, "capacitor-1.sym", "C9", "330nF", 200, "V_NEG", "GND", "rcy(200)")
+s5.add_2pin_wired(6600, 3400, "capacitor-1.sym", "C10", "1uF", 200, "+3V3", "GND", "rcy(200)")
 s5.write("05-rs232-uart.sch")
 

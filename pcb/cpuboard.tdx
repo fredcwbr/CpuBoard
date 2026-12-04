@@ -1,59 +1,59 @@
 tEDAx v1
 begin netlist v1 netlist
 
-	footprint C1 rcy(250)
+	footprint C1 rcy(200)
 	device C1 POLARIZED_CAPACITOR
 	value C1 100uF_16V
 
-	footprint C2 0805
+	footprint C2 rcy(200)
 	device C2 CAPACITOR
 	value C2 100nF
 
-	footprint C3 rcy(250)
+	footprint C3 rcy(200)
 	device C3 POLARIZED_CAPACITOR
 	value C3 100uF_10V
 
-	footprint C4 0805
+	footprint C4 rcy(200)
 	device C4 CAPACITOR
 	value C4 100nF
 
-	footprint C5 0805
+	footprint C5 rcy(200)
 	device C5 CAPACITOR
 	value C5 100nF
 
-	footprint C6 0805
+	footprint C6 rcy(200)
 	device C6 CAPACITOR
 	value C6 330nF
 
-	footprint C7 0805
+	footprint C7 rcy(200)
 	device C7 CAPACITOR
 	value C7 330nF
 
-	footprint C8 0805
+	footprint C8 rcy(200)
 	device C8 CAPACITOR
 	value C8 330nF
 
-	footprint C9 0805
+	footprint C9 rcy(200)
 	device C9 CAPACITOR
 	value C9 330nF
 
-	footprint C10 0805
+	footprint C10 rcy(200)
 	device C10 CAPACITOR
 	value C10 1uF
 
-	footprint D1 1206
+	footprint D1 acy(200)
 	device D1 DIODE
 	value D1 SS34
 
-	footprint D3 SOD123
+	footprint D3 acy(200)
 	device D3 DIODE
 	value D3 BZT52C3V3
 
-	footprint D4 SOD123
+	footprint D4 acy(200)
 	device D4 DIODE
 	value D4 BZT52C3V3
 
-	footprint F1 1206
+	footprint F1 acy(200)
 	device F1 FUSE
 	value F1 1A_POLY
 
@@ -85,27 +85,27 @@ begin netlist v1 netlist
 	device MOD1 YD-RP2040
 	value MOD1 YD-RP2040
 
-	footprint R1 0805
+	footprint R1 acy(200)
 	device R1 RESISTOR
 	value R1 10k
 
-	footprint R2 0805
+	footprint R2 acy(200)
 	device R2 RESISTOR
 	value R2 8k2
 
-	footprint R3 0805
+	footprint R3 acy(200)
 	device R3 RESISTOR
 	value R3 2k2
 
-	footprint R4 0805
+	footprint R4 acy(200)
 	device R4 RESISTOR
 	value R4 4k7
 
-	footprint R5 0805
+	footprint R5 acy(200)
 	device R5 RESISTOR
 	value R5 22k
 
-	footprint R6 0805
+	footprint R6 acy(200)
 	device R6 RESISTOR
 	value R6 22k
 

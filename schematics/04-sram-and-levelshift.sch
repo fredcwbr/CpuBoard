@@ -620,7 +620,7 @@ refdes=R3
 T 8100 7150 8 10 1 1 0 0 1
 value=2k2
 T 8100 6700 8 8 0 1 0 0 1
-footprint=0805
+footprint=acy(200)
 }
 N 6800 7500 7800 7500 4
 {
@@ -639,7 +639,7 @@ refdes=R4
 T 8100 5350 8 10 1 1 0 0 1
 value=4k7
 T 8100 4900 8 8 0 1 0 0 1
-footprint=0805
+footprint=acy(200)
 }
 N 6800 5700 7800 5700 4
 {
@@ -658,7 +658,7 @@ refdes=R2
 T 8100 3550 8 10 1 1 0 0 1
 value=8k2
 T 8100 3100 8 8 0 1 0 0 1
-footprint=0805
+footprint=acy(200)
 }
 N 6800 3900 7800 3900 4
 {

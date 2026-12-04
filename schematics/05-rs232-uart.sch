@@ -197,7 +197,7 @@ refdes=R5
 T 3300 1350 8 10 1 1 0 0 1
 value=22k
 T 3300 900 8 8 0 1 0 0 1
-footprint=0805
+footprint=acy(200)
 }
 N 2000 1700 3000 1700 4
 {
@@ -216,7 +216,7 @@ refdes=D3
 T 6900 1250 8 10 1 1 0 0 1
 value=BZT52C3V3
 T 6900 800 8 8 0 1 0 0 1
-footprint=SOD123
+footprint=acy(200)
 }
 N 5600 1700 6600 1700 4
 {
@@ -235,7 +235,7 @@ refdes=R6
 T 10500 1350 8 10 1 1 0 0 1
 value=22k
 T 10500 900 8 8 0 1 0 0 1
-footprint=0805
+footprint=acy(200)
 }
 N 9200 1700 10200 1700 4
 {
@@ -254,7 +254,7 @@ refdes=D4
 T 14100 1250 8 10 1 1 0 0 1
 value=BZT52C3V3
 T 14100 800 8 8 0 1 0 0 1
-footprint=SOD123
+footprint=acy(200)
 }
 N 12800 1700 13800 1700 4
 {
@@ -273,7 +273,7 @@ refdes=C6
 T 3300 4950 8 10 1 1 0 0 1
 value=330nF
 T 3300 4500 8 8 0 1 0 0 1
-footprint=0805
+footprint=rcy(200)
 }
 N 2000 5400 3000 5400 4
 {
@@ -292,7 +292,7 @@ refdes=C7
 T 6900 4950 8 10 1 1 0 0 1
 value=330nF
 T 6900 4500 8 8 0 1 0 0 1
-footprint=0805
+footprint=rcy(200)
 }
 N 5600 5400 6600 5400 4
 {
@@ -311,7 +311,7 @@ refdes=C8
 T 10500 4950 8 10 1 1 0 0 1
 value=330nF
 T 10500 4500 8 8 0 1 0 0 1
-footprint=0805
+footprint=rcy(200)
 }
 N 9200 5400 10200 5400 4
 {
@@ -330,7 +330,7 @@ refdes=C9
 T 3300 3150 8 10 1 1 0 0 1
 value=330nF
 T 3300 2700 8 8 0 1 0 0 1
-footprint=0805
+footprint=rcy(200)
 }
 N 2000 3600 3000 3600 4
 {
@@ -349,7 +349,7 @@ refdes=C10
 T 6900 3150 8 10 1 1 0 0 1
 value=1uF
 T 6900 2700 8 8 0 1 0 0 1
-footprint=0805
+footprint=rcy(200)
 }
 N 5600 3600 6600 3600 4
 {
