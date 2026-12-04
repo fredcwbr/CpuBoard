@@ -1,0 +1,34 @@
+# Build, simulation, and EDA temporary artifacts
+*.log
+*.vcd
+*.fst
+*.vvp
+*.o
+*.cf
+work-obj*.cf
+__pycache__/
+*.pyc
+.DS_Store
+*~
+*.bak
+*.swp
+
+# Quartus II generated outputs (keep .qpf, .qsf, .sdc, .v, .vhd)
+db/
+incremental_db/
+output_files/
+simulation/modelsim/
+*.rpt
+*.sof
+*.pof
+*.jdi
+*.pin
+*.qws
+*.summary
+*.smsg
+*.done
+
+# Lepton EDA autosave / backup
+*#
+*.sch~
+*.sym~
