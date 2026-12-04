@@ -2,7 +2,7 @@ v 20220529 2
 T 1000 15200 9 16 1 0 0 0 1
 CPUBOARD Rev 1 — Sheet 4: 2x TC551001PL-10 SRAM, Unified Mode Jumper JP1 & SN74LVC4245A
 T 1000 14600 9 10 1 0 0 0 1
-JP1 1-2: 32p SRAM (Pin32=+5V, Pin30 pulled HIGH via R3 2k2, MEM_512K_DET ~3.4V via R4 4k7 / R2 10k). JP1 2-3: 28p SRAM (Pin30=+5V, DET=0V).
+JP1 1-2: 32p SRAM (Pin32=+5V, Pin30 pulled HIGH via R3 2k2, MEM_512K_DET ~3.18V via R4 4k7 / R2 8k2). JP1 2-3: 28p SRAM (Pin30=+5V, DET=0V).
 C 2500 9500 1 0 0 tc551001pl.sym
 {
 T 2800 9250 8 10 1 1 0 0 1
@@ -656,7 +656,7 @@ C 7800 3800 1 0 0 resistor-1.sym
 T 8100 4250 8 10 1 1 0 0 1
 refdes=R2
 T 8100 3550 8 10 1 1 0 0 1
-value=10k
+value=8k2
 T 8100 3100 8 8 0 1 0 0 1
 footprint=0805
 }

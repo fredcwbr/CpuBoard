@@ -194,7 +194,7 @@ s3.write("03-epm240-cpld.sch")
 # Sheet 4: 2x TC551001PL-10 SRAM (256 KiB), Unified JP1 & 2x SN74LVC4245A
 # ----------------------------------------------------------------------------
 s4 = Sheet("Sheet 4: 2x TC551001PL-10 SRAM, Unified Mode Jumper JP1 & SN74LVC4245A")
-s4.add_text(1000, 14600, "JP1 1-2: 32p SRAM (Pin32=+5V, Pin30 pulled HIGH via R3 2k2, MEM_512K_DET ~3.4V via R4 4k7 / R2 10k). JP1 2-3: 28p SRAM (Pin30=+5V, DET=0V).", size=10)
+s4.add_text(1000, 14600, "JP1 1-2: 32p SRAM (Pin32=+5V, Pin30 pulled HIGH via R3 2k2, MEM_512K_DET ~3.18V via R4 4k7 / R2 8k2). JP1 2-3: 28p SRAM (Pin30=+5V, DET=0V).", size=10)
 
 def place_sram(sheet, sx, sy, refdes, we_net, d5v_prefix):
     sheet.add_component(sx, sy, "tc551001pl.sym", refdes, "TC551001PL-10")
@@ -243,7 +243,7 @@ s4.add_pin_stub(7800, 9600, "left", "SRAM_P30", 1200)
 s4.add_2pin_wired(7800, 7400, "resistor-1.sym", "R3", "2k2", 100, "+5V", "SRAM_P30", "0805")
 
 # Voltage divider on SRAM_VDD (Pin 32) -> MEM_512K_DET (RP2040 GP14):
-# R4 (4k7) top + R2 (10k) bottom -> 5V * 10 / 14.7 = 3.40V when JP1=1-2; 0V when JP1=2-3
+# R4 (4k7) top + R2 (8k2) bottom -> 5V * 8.2 / 12.9 = 3.18V when JP1=1-2; 0V when JP1=2-3
 s4.add_2pin_wired(7800, 5600, "resistor-1.sym", "R4", "4k7", 100, "SRAM_VDD", "MEM_512K_DET", "0805")
-s4.add_2pin_wired(7800, 3800, "resistor-1.sym", "R2", "10k", 100, "MEM_512K_DET", "GND", "0805")
+s4.add_2pin_wired(7800, 3800, "resistor-1.sym", "R2", "8k2", 100, "MEM_512K_DET", "GND", "0805")
 s4.write("04-sram-and-levelshift.sch")
