@@ -113,11 +113,11 @@ begin netlist v1 netlist
 	device U1 EPM240T100C5N
 	value U1 EPM240T100C5N
 
-	footprint U2 dip(32,\ 600)
+	footprint U2 DIP32_300_600.fp
 	device U2 TC551001PL-10
 	value U2 TC551001PL-10
 
-	footprint U3 dip(32,\ 600)
+	footprint U3 DIP32_300_600.fp
 	device U3 TC551001PL-10
 	value U3 TC551001PL-10
 

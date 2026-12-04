@@ -5,9 +5,9 @@ device=TC551001PL-10
 T 300 4100 8 10 1 1 0 0 1
 refdes=U?
 T 300 -200 8 10 0 1 0 0 1
-footprint=dip(32, 600)
+footprint=DIP32_300_600.fp
 T 300 -400 8 10 0 1 0 0 1
-description=Toshiba 128Kx8 100ns 5V CMOS SRAM (JEDEC DIP-32)
+description=Toshiba 128Kx8 100ns 5V CMOS SRAM (Overlapped 300/600-mil DIP-32)
 T 300 -600 8 10 0 1 0 0 1
 documentation=Toshiba TC551001PL/BPL Datasheet
 P 0 3600 300 3600 1 0 0
