@@ -209,24 +209,24 @@ N 3900 1700 4900 1700 4
 T 3950 1730 5 8 1 1 0 0 1
 netname=UART0_DCD
 }
-C 6600 1600 1 0 0 resistor-1.sym
+C 6600 1500 1 0 0 diode-1.sym
 {
-T 6900 2050 8 10 1 1 0 0 1
-refdes=R7
-T 6900 1350 8 10 1 1 0 0 1
-value=6k8
-T 6900 900 8 8 0 1 0 0 1
-footprint=0805
+T 6900 1950 8 10 1 1 0 0 1
+refdes=D3
+T 6900 1250 8 10 1 1 0 0 1
+value=BZT52C3V3
+T 6900 800 8 8 0 1 0 0 1
+footprint=SOD123
 }
 N 5600 1700 6600 1700 4
 {
 T 5650 1730 5 8 1 1 0 0 1
-netname=UART0_DCD
+netname=GND
 }
 N 7500 1700 8500 1700 4
 {
 T 7550 1730 5 8 1 1 0 0 1
-netname=GND
+netname=UART0_DCD
 }
 C 10200 1600 1 0 0 resistor-1.sym
 {
@@ -247,24 +247,24 @@ N 11100 1700 12100 1700 4
 T 11150 1730 5 8 1 1 0 0 1
 netname=UART1_DCD
 }
-C 13800 1600 1 0 0 resistor-1.sym
+C 13800 1500 1 0 0 diode-1.sym
 {
-T 14100 2050 8 10 1 1 0 0 1
-refdes=R8
-T 14100 1350 8 10 1 1 0 0 1
-value=6k8
-T 14100 900 8 8 0 1 0 0 1
-footprint=0805
+T 14100 1950 8 10 1 1 0 0 1
+refdes=D4
+T 14100 1250 8 10 1 1 0 0 1
+value=BZT52C3V3
+T 14100 800 8 8 0 1 0 0 1
+footprint=SOD123
 }
 N 12800 1700 13800 1700 4
 {
 T 12850 1730 5 8 1 1 0 0 1
-netname=UART1_DCD
+netname=GND
 }
 N 14700 1700 15700 1700 4
 {
 T 14750 1730 5 8 1 1 0 0 1
-netname=GND
+netname=UART1_DCD
 }
 C 3000 5200 1 0 0 capacitor-1.sym
 {

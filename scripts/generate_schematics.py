@@ -280,11 +280,11 @@ for idx, net in enumerate(["RS232_DCD1", "RS232_RX1", "RS232_TX1", "RS232_DCD1",
 for idx, net in enumerate(["RS232_DCD1", "RS232_RTS_CTS1", "RS232_RTS_CTS1", None, None]):
     s5.add_pin_stub(13200, 8400 - idx * 200, "right", net, 1200)
 
-# DCD Sense Resistor Dividers (+12V * 6.8 / (22 + 6.8) = 2.83V -> RP2040 GP20/GP22)
+# DCD Sense Zener Clamps (+/-12V RS-232 -> +3.3V / -0.6V safe for RP2040 GP20/GP22)
 s5.add_2pin_wired(3000, 1600, "resistor-1.sym", "R5", "22k", 100, "RS232_DCD0", "UART0_DCD", "0805")
-s5.add_2pin_wired(6600, 1600, "resistor-1.sym", "R7", "6k8", 100, "UART0_DCD", "GND", "0805")
+s5.add_2pin_wired(6600, 1500, "diode-1.sym", "D3", "BZT52C3V3", 200, "GND", "UART0_DCD", "SOD123")
 s5.add_2pin_wired(10200, 1600, "resistor-1.sym", "R6", "22k", 100, "RS232_DCD1", "UART1_DCD", "0805")
-s5.add_2pin_wired(13800, 1600, "resistor-1.sym", "R8", "6k8", 100, "UART1_DCD", "GND", "0805")
+s5.add_2pin_wired(13800, 1500, "diode-1.sym", "D4", "BZT52C3V3", 200, "GND", "UART1_DCD", "SOD123")
 
 # Charge-pump (4x 330nF) & decoupling (1uF) capacitors
 s5.add_2pin_wired(3000, 5200, "capacitor-1.sym", "C6", "330nF", 200, "C1_P", "C1_N", "0805")
