@@ -141,12 +141,28 @@ T 7850 5630 5 8 1 1 0 0 1
 netname=CLK_50M
 }
 C 7800 5300 1 0 0 nc-right-1.sym
-C 7800 5100 1 0 0 nc-right-1.sym
-C 7800 4900 1 0 0 nc-right-1.sym
+N 7800 5200 8800 5200 4
+{
+T 7850 5230 5 8 1 1 0 0 1
+netname=UART1_RX
+}
+N 7800 5000 8800 5000 4
+{
+T 7850 5030 5 8 1 1 0 0 1
+netname=UART1_TX
+}
 N 7800 4800 8800 4800 4
 {
 T 7850 4830 5 8 1 1 0 0 1
 netname=GND
 }
-C 7800 4500 1 0 0 nc-right-1.sym
-C 7800 4300 1 0 0 nc-right-1.sym
+N 7800 4600 8800 4600 4
+{
+T 7850 4630 5 8 1 1 0 0 1
+netname=UART0_RX
+}
+N 7800 4400 8800 4400 4
+{
+T 7850 4430 5 8 1 1 0 0 1
+netname=UART0_TX
+}

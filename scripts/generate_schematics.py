@@ -122,8 +122,8 @@ rp_left_nets = [
 ]
 rp_right_nets = [
     None, "+5V", "GND", None, None, None, None, "GND",
-    None, None, None, None, "GND", "CLK_50M", None, None,
-    None, "GND", None, None,
+    None, None, None, None, "GND", "CLK_50M", None, "UART1_RX",
+    "UART1_TX", "GND", "UART0_RX", "UART0_TX",
 ]
 for idx, net in enumerate(rp_left_nets):
     s2.add_pin_stub(bx, y_top - idx * 200, "left", net, 1000)
@@ -245,3 +245,42 @@ s4.add_2pin_wired(7800, 7400, "resistor-1.sym", "R3", "2k2", 100, "+5V", "SRAM_P
 s4.add_2pin_wired(7800, 5600, "resistor-1.sym", "R4", "4k7", 100, "SRAM_VDD", "MEM_512K_DET", "0805")
 s4.add_2pin_wired(7800, 3800, "resistor-1.sym", "R2", "8k2", 100, "MEM_512K_DET", "GND", "0805")
 s4.write("04-sram-and-levelshift.sch")
+
+
+# ----------------------------------------------------------------------------
+# Sheet 5: Dual RS-232 UART Ports (MAX3232, 3.3V-Native for RP2040)
+# ----------------------------------------------------------------------------
+s5 = Sheet("Sheet 5: Dual RS-232 Serial Ports (MAX3232, 3.3V-Native)")
+s5.add_text(1000, 14600, "Uses MAX3232 (3.3V native, pin-compatible with MAX232) so R1OUT/R2OUT are 3.3V safe for RP2040.", size=10)
+s5.add_text(1000, 14200, "UART0 = GP16(TX)/GP17(RX) hardware UART0; UART1 = GP18(TX)/GP19(RX) PIO UART1.", size=10)
+
+ux, uy = 5000, 8000
+s5.add_component(ux, uy, "max3232.sym", "U7", "MAX3232")
+# height=(8+2)*200=2000, width=1800 -> right x = ux+2400
+uy_top = uy + 2000 - 200
+max_left = ["+3V3", "GND", "UART0_TX", "UART0_RX", "UART1_TX", "UART1_RX", "C1_P", "C1_N"]
+max_right = ["V_POS", "V_NEG", "RS232_TX0", "RS232_RX0", "RS232_TX1", "RS232_RX1", "C2_P", "C2_N"]
+for idx, net in enumerate(max_left):
+    s5.add_pin_stub(ux, uy_top - idx * 200, "left", net, 1200)
+for idx, net in enumerate(max_right):
+    s5.add_pin_stub(ux + 2400, uy_top - idx * 200, "right", net, 1200)
+
+# Two 3-pin RS-232 Headers (J4 = UART0, J5 = UART1)
+s5.add_component(11200, 9200, "rs232-3p.sym", "J4", "RS232_UART0")
+s5.add_pin_stub(11200, 10000, "left", "RS232_TX0", 1200)
+s5.add_pin_stub(11200, 9800, "left", "RS232_RX0", 1200)
+s5.add_pin_stub(11200, 9600, "left", "GND", 1200)
+
+s5.add_component(11200, 7200, "rs232-3p.sym", "J5", "RS232_UART1")
+s5.add_pin_stub(11200, 8000, "left", "RS232_TX1", 1200)
+s5.add_pin_stub(11200, 7800, "left", "RS232_RX1", 1200)
+s5.add_pin_stub(11200, 7600, "left", "GND", 1200)
+
+# Charge-pump & decoupling capacitors (5x 100nF)
+s5.add_2pin_wired(3000, 5200, "capacitor-1.sym", "C6", "100nF", 200, "C1_P", "C1_N", "0805")
+s5.add_2pin_wired(6600, 5200, "capacitor-1.sym", "C7", "100nF", 200, "C2_P", "C2_N", "0805")
+s5.add_2pin_wired(10200, 5200, "capacitor-1.sym", "C8", "100nF", 200, "V_POS", "GND", "0805")
+s5.add_2pin_wired(3000, 3200, "capacitor-1.sym", "C9", "100nF", 200, "V_NEG", "GND", "0805")
+s5.add_2pin_wired(6600, 3200, "capacitor-1.sym", "C10", "100nF", 200, "+3V3", "GND", "0805")
+s5.write("05-rs232-uart.sch")
+

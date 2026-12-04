@@ -254,4 +254,43 @@ write_sym(
     width=1800,
 )
 
+# 10. TI/Maxim MAX3232 (16-pin DIP-16/SOIC-16, 3.3V-native Dual RS-232 Transceiver)
+max3232_left = [
+    (16, "VCC_3V3", "pwr"), (15, "GND", "pwr"),
+    (11, "T1IN", "in"), (12, "R1OUT", "out"),
+    (10, "T2IN", "in"), (9, "R2OUT", "out"),
+    (1, "C1+", "pas"), (3, "C1-", "pas"),
+]
+max3232_right = [
+    (2, "V+", "pas"), (6, "V-", "pas"),
+    (14, "T1OUT", "out"), (13, "R1IN", "in"),
+    (7, "T2OUT", "out"), (8, "R2IN", "in"),
+    (4, "C2+", "pas"), (5, "C2-", "pas"),
+]
+write_sym(
+    "max3232.sym",
+    "MAX3232",
+    "U",
+    "DIP16",
+    "Dual RS-232 Transceiver (3.3V native, pin-compatible with MAX232)",
+    "TI MAX3232 Datasheet (SLLS410)",
+    max3232_left,
+    max3232_right,
+    width=1800,
+)
+
+# 11. 3-Pin RS-232 Serial Header (TX, RX, GND)
+write_sym(
+    "rs232-3p.sym",
+    "RS232_3P",
+    "J",
+    "HDR_1X3_2.54MM",
+    "3-Pin RS-232 Serial Port Header (TX, RX, GND)",
+    "Standard 2.54mm 3-pin header",
+    [(1, "TX", "pas"), (2, "RX", "pas"), (3, "GND", "pwr")],
+    [],
+    width=1000,
+)
+
+
 
