@@ -191,30 +191,23 @@ s3.write("03-epm240-cpld.sch")
 
 
 # ----------------------------------------------------------------------------
-# Sheet 4: 2x TC551001PL-10 SRAM (256 KiB), Pin 30 Jumpers & 2x SN74LVC4245A
+# Sheet 4: 2x TC551001PL-10 SRAM (256 KiB), Unified JP1 & 2x SN74LVC4245A
 # ----------------------------------------------------------------------------
-s4 = Sheet("Sheet 4: 2x TC551001PL-10 SRAM, Pin 30 Multi-SRAM Jumpers & SN74LVC4245A")
-s4.add_text(1000, 14600, "U2=LOW (Even, LA[0]=0), U3=HIGH (Odd, LA[0]=1). JP1/JP2 select Pin 30 (+5V for 28p VCC/32p CE2, or GND/A17).", size=10)
+s4 = Sheet("Sheet 4: 2x TC551001PL-10 SRAM, Unified Mode Jumper JP1 & SN74LVC4245A")
+s4.add_text(1000, 14600, "JP1 1-2: 32p SRAM (Pin32=+5V, Pin30 pulled HIGH via R3 2k2, MEM_512K_DET ~3.4V via R4 4k7 / R2 10k). JP1 2-3: 28p SRAM (Pin30=+5V, DET=0V).", size=10)
 
-def place_sram(sheet, sx, sy, refdes, we_net, d5v_prefix, p30_net):
+def place_sram(sheet, sx, sy, refdes, we_net, d5v_prefix):
     sheet.add_component(sx, sy, "tc551001pl.sym", refdes, "TC551001PL-10")
     sy_top = sy + 3800 - 200
     for i in range(17):
         sheet.add_pin_stub(sx, sy_top - i * 200, "left", f"SA{i}", 800)
     right_nets = [
-        "+5V", "GND", "SRAM_A17", "SRAM_CE_N", p30_net, "SRAM_OE_N", we_net,
+        "SRAM_VDD", "GND", "SRAM_A17", "SRAM_CE_N", "SRAM_P30", "SRAM_OE_N", we_net,
         f"{d5v_prefix}0", f"{d5v_prefix}1", f"{d5v_prefix}2", f"{d5v_prefix}3",
         f"{d5v_prefix}4", f"{d5v_prefix}5", f"{d5v_prefix}6", f"{d5v_prefix}7",
     ]
     for idx, net in enumerate(right_nets):
         sheet.add_pin_stub(sx + 2400, sy_top - idx * 200, "right", net, 900)
-
-def place_jumper(sheet, jx, jy, refdes, p30_net):
-    sheet.add_component(jx, jy, "jumper3.sym", refdes, "PIN30_SEL")
-    jy_top = jy + 1000 - 200
-    sheet.add_pin_stub(jx, jy_top, "left", "+5V", 1200)
-    sheet.add_pin_stub(jx, jy_top - 200, "left", p30_net, 1200)
-    sheet.add_pin_stub(jx, jy_top - 400, "left", "GND", 1200)
 
 def place_xceiver(sheet, tx, ty, refdes, a_prefix, b_start):
     sheet.add_component(tx, ty, "sn74lvc4245a.sym", refdes, "SN74LVC4245A")
@@ -235,17 +228,22 @@ def place_xceiver(sheet, tx, ty, refdes, a_prefix, b_start):
     for idx, net in enumerate(right_nets):
         sheet.add_pin_stub(tx + 2600, ty_top - idx * 200, "right", net, 900)
 
-place_sram(s4, 2500, 9500, "U2", "SRAM_WE_L_N", "SRAM_D5V_L", "SRAM_L_P30")
-place_jumper(s4, 7800, 12200, "JP1", "SRAM_L_P30")
-place_sram(s4, 2500, 4000, "U3", "SRAM_WE_H_N", "SRAM_D5V_H", "SRAM_H_P30")
-place_jumper(s4, 7800, 6700, "JP2", "SRAM_H_P30")
+place_sram(s4, 2500, 9500, "U2", "SRAM_WE_L_N", "SRAM_D5V_L")
+place_sram(s4, 2500, 4000, "U3", "SRAM_WE_H_N", "SRAM_D5V_H")
 place_xceiver(s4, 11800, 10000, "U4", "SRAM_D5V_L", 0)
 place_xceiver(s4, 11800, 4500, "U6", "SRAM_D5V_H", 8)
 
-# 512K Mode Sense Jumper (JP3) + 10k Pull-Down (R2) -> RP2040 GP14 (MEM_512K_DET, 3.3V safe)
-s4.add_component(7800, 1800, "jumper3.sym", "JP3", "MEM_512K_SENSE")
-s4.add_pin_stub(7800, 2600, "left", "+3V3", 1200)
-s4.add_pin_stub(7800, 2400, "left", "MEM_512K_DET", 1200)
-s4.add_pin_stub(7800, 2200, "left", "GND", 1200)
-s4.add_2pin_wired(11800, 2100, "resistor-1.sym", "R2", "10k_PD", 100, "MEM_512K_DET", "GND", "0805")
+# Unified 3-pin Mode Jumper JP1 (1=SRAM_VDD, 2=+5V, 3=SRAM_P30)
+s4.add_component(7800, 9200, "jumper3.sym", "JP1", "MEM_MODE_SEL")
+s4.add_pin_stub(7800, 10000, "left", "SRAM_VDD", 1200)
+s4.add_pin_stub(7800, 9800, "left", "+5V", 1200)
+s4.add_pin_stub(7800, 9600, "left", "SRAM_P30", 1200)
+
+# R3 (2k2) pull-up between JP1 pin 2 (+5V) and pin 3 (SRAM_P30)
+s4.add_2pin_wired(7800, 7400, "resistor-1.sym", "R3", "2k2", 100, "+5V", "SRAM_P30", "0805")
+
+# Voltage divider on SRAM_VDD (Pin 32) -> MEM_512K_DET (RP2040 GP14):
+# R4 (4k7) top + R2 (10k) bottom -> 5V * 10 / 14.7 = 3.40V when JP1=1-2; 0V when JP1=2-3
+s4.add_2pin_wired(7800, 5600, "resistor-1.sym", "R4", "4k7", 100, "SRAM_VDD", "MEM_512K_DET", "0805")
+s4.add_2pin_wired(7800, 3800, "resistor-1.sym", "R2", "10k", 100, "MEM_512K_DET", "GND", "0805")
 s4.write("04-sram-and-levelshift.sch")
