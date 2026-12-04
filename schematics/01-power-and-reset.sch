@@ -53,7 +53,7 @@ refdes=D1
 T 10500 10350 8 10 1 1 0 0 1
 value=SS34
 T 10500 9900 8 8 0 1 0 0 1
-footprint=SMA
+footprint=1206
 }
 N 9200 10800 10200 10800 4
 {
@@ -94,7 +94,7 @@ refdes=C1
 T 3300 7550 8 10 1 1 0 0 1
 value=100uF_16V
 T 3300 7100 8 8 0 1 0 0 1
-footprint=ELEC_6MM
+footprint=rcy(250)
 }
 N 2000 8000 3000 8000 4
 {
@@ -132,7 +132,7 @@ refdes=C3
 T 10900 7550 8 10 1 1 0 0 1
 value=100uF_10V
 T 10900 7100 8 8 0 1 0 0 1
-footprint=ELEC_6MM
+footprint=rcy(250)
 }
 N 9600 8000 10600 8000 4
 {

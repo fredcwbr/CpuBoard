@@ -5,7 +5,7 @@ device=MAX3232
 T 300 2300 8 10 1 1 0 0 1
 refdes=U?
 T 300 -200 8 10 0 1 0 0 1
-footprint=DIP16
+footprint=dip(16, 300)
 T 300 -400 8 10 0 1 0 0 1
 description=Dual RS-232 Transceiver (3.3V native, pin-compatible with MAX232)
 T 300 -600 8 10 0 1 0 0 1

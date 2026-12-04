@@ -5,7 +5,7 @@ device=EXP_BUS_26P
 T 300 3300 8 10 1 1 0 0 1
 refdes=J?
 T 300 -200 8 10 0 1 0 0 1
-footprint=HDR_2X13_2.54MM
+footprint=connector(2, 13)
 T 300 -400 8 10 0 1 0 0 1
 description=26-Pin Shared-Bus Expansion Header (Option A, Rev 1 Deferred)
 T 300 -600 8 10 0 1 0 0 1

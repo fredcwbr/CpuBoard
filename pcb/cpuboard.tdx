@@ -1,0 +1,625 @@
+tEDAx v1
+begin netlist v1 netlist
+
+	footprint C1 rcy(250)
+	device C1 POLARIZED_CAPACITOR
+	value C1 100uF_16V
+
+	footprint C2 0805
+	device C2 CAPACITOR
+	value C2 100nF
+
+	footprint C3 rcy(250)
+	device C3 POLARIZED_CAPACITOR
+	value C3 100uF_10V
+
+	footprint C4 0805
+	device C4 CAPACITOR
+	value C4 100nF
+
+	footprint C5 0805
+	device C5 CAPACITOR
+	value C5 100nF
+
+	footprint C6 0805
+	device C6 CAPACITOR
+	value C6 330nF
+
+	footprint C7 0805
+	device C7 CAPACITOR
+	value C7 330nF
+
+	footprint C8 0805
+	device C8 CAPACITOR
+	value C8 330nF
+
+	footprint C9 0805
+	device C9 CAPACITOR
+	value C9 330nF
+
+	footprint C10 0805
+	device C10 CAPACITOR
+	value C10 1uF
+
+	footprint D1 1206
+	device D1 DIODE
+	value D1 SS34
+
+	footprint D3 SOD123
+	device D3 DIODE
+	value D3 BZT52C3V3
+
+	footprint D4 SOD123
+	device D4 DIODE
+	value D4 BZT52C3V3
+
+	footprint F1 1206
+	device F1 FUSE
+	value F1 1A_POLY
+
+	footprint J1 Power_Jack.fp
+	device J1 POWER_JACK_RA722PC
+	value J1 BARREL_5V
+
+	footprint J2 connector(2,\ 5)
+	device J2 ALTERA_JTAG_10P
+	value J2 ALTERA_JTAG_10P
+
+	footprint J3 connector(2,\ 13)
+	device J3 EXP_BUS_26P
+	value J3 EXP_BUS_26P
+
+	footprint J4 connector(2,\ 5)
+	device J4 RS232_10P
+	value J4 RS232_UART0
+
+	footprint J5 connector(2,\ 5)
+	device J5 RS232_10P
+	value J5 RS232_UART1
+
+	footprint JP1 connector(1,\ 3)
+	device JP1 JUMPER_3P
+	value JP1 MEM_MODE_SEL
+
+	footprint MOD1 dip(40,\ 600)
+	device MOD1 YD-RP2040
+	value MOD1 YD-RP2040
+
+	footprint R1 0805
+	device R1 RESISTOR
+	value R1 10k
+
+	footprint R2 0805
+	device R2 RESISTOR
+	value R2 8k2
+
+	footprint R3 0805
+	device R3 RESISTOR
+	value R3 2k2
+
+	footprint R4 0805
+	device R4 RESISTOR
+	value R4 4k7
+
+	footprint R5 0805
+	device R5 RESISTOR
+	value R5 22k
+
+	footprint R6 0805
+	device R6 RESISTOR
+	value R6 22k
+
+	footprint U1 qfp(100,\ 14x14,\ 0.5)
+	device U1 EPM240T100C5N
+	value U1 EPM240T100C5N
+
+	footprint U2 dip(32,\ 600)
+	device U2 TC551001PL-10
+	value U2 TC551001PL-10
+
+	footprint U3 dip(32,\ 600)
+	device U3 TC551001PL-10
+	value U3 TC551001PL-10
+
+	footprint U4 so(24)
+	device U4 SN74LVC4245A
+	value U4 SN74LVC4245A
+
+	footprint U5 SOT223
+	device U5 AMS1117-3.3
+	value U5 AMS1117-3.3
+
+	footprint U6 so(24)
+	device U6 SN74LVC4245A
+	value U6 SN74LVC4245A
+
+	footprint U7 dip(16,\ 300)
+	device U7 MAX3232
+	value U7 MAX3232
+
+	conn +3V3 C3 1
+	conn +3V3 C4 1
+	conn +3V3 C10 1
+	conn +3V3 J2 4
+	conn +3V3 R1 1
+	conn +3V3 U1 9
+	conn +3V3 U1 13
+	conn +3V3 U1 31
+	conn +3V3 U1 45
+	conn +3V3 U1 59
+	conn +3V3 U1 63
+	conn +3V3 U1 80
+	conn +3V3 U1 94
+	conn +3V3 U4 23
+	conn +3V3 U4 24
+	conn +3V3 U5 2
+	conn +3V3 U6 23
+	conn +3V3 U6 24
+	conn +3V3 U7 16
+
+	conn +5V C1 1
+	conn +5V C2 1
+	conn +5V D1 2
+	conn +5V JP1 2
+	conn +5V MOD1 39
+	conn +5V R3 1
+	conn +5V U4 1
+	conn +5V U5 3
+	conn +5V U6 1
+
+	conn C1_N C6 2
+	conn C1_N U7 3
+
+	conn C1_P C6 1
+	conn C1_P U7 1
+
+	conn C2_N C7 2
+	conn C2_N U7 5
+
+	conn C2_P C7 1
+	conn C2_P U7 4
+
+	conn CLK_50M MOD1 27
+	conn CLK_50M U1 12
+
+	conn CPLD_RST_N C5 1
+	conn CPLD_RST_N MOD1 17
+	conn CPLD_RST_N R1 2
+	conn CPLD_RST_N U1 14
+
+	conn EXP_AD0 J3 1
+	conn EXP_AD0 U1 71
+
+	conn EXP_AD1 J3 2
+	conn EXP_AD1 U1 72
+
+	conn EXP_AD2 J3 3
+	conn EXP_AD2 U1 73
+
+	conn EXP_AD3 J3 4
+	conn EXP_AD3 U1 74
+
+	conn EXP_AD4 J3 5
+	conn EXP_AD4 U1 75
+
+	conn EXP_AD5 J3 6
+	conn EXP_AD5 U1 76
+
+	conn EXP_AD6 J3 7
+	conn EXP_AD6 U1 77
+
+	conn EXP_AD7 J3 8
+	conn EXP_AD7 U1 78
+
+	conn EXP_AD8 J3 9
+	conn EXP_AD8 U1 81
+
+	conn EXP_AD9 J3 10
+	conn EXP_AD9 U1 82
+
+	conn EXP_AD10 J3 11
+	conn EXP_AD10 U1 83
+
+	conn EXP_AD11 J3 12
+	conn EXP_AD11 U1 84
+
+	conn EXP_AD12 J3 13
+	conn EXP_AD12 U1 85
+
+	conn EXP_AD13 J3 14
+	conn EXP_AD13 U1 86
+
+	conn EXP_AD14 J3 15
+	conn EXP_AD14 U1 87
+
+	conn EXP_AD15 J3 16
+	conn EXP_AD15 U1 88
+
+	conn EXP_CTRL0 J3 17
+	conn EXP_CTRL0 U1 89
+
+	conn EXP_CTRL1 J3 18
+	conn EXP_CTRL1 U1 90
+
+	conn EXP_CTRL2 J3 19
+	conn EXP_CTRL2 U1 91
+
+	conn EXP_CTRL3 J3 20
+	conn EXP_CTRL3 U1 92
+
+	conn EXP_CTRL4 J3 21
+	conn EXP_CTRL4 U1 95
+
+	conn EXP_CTRL5 J3 22
+	conn EXP_CTRL5 U1 96
+
+	conn EXP_CTRL6 J3 23
+	conn EXP_CTRL6 U1 97
+
+	conn EXP_CTRL7 J3 24
+	conn EXP_CTRL7 U1 98
+
+	conn EXP_CTRL8 J3 25
+	conn EXP_CTRL8 U1 99
+
+	conn GND C1 2
+	conn GND C2 2
+	conn GND C3 2
+	conn GND C4 2
+	conn GND C5 2
+	conn GND C8 2
+	conn GND C9 2
+	conn GND C10 2
+	conn GND D3 1
+	conn GND D4 1
+	conn GND J1 3
+	conn GND J1 4
+	conn GND J2 2
+	conn GND J2 10
+	conn GND J3 26
+	conn GND J4 5
+	conn GND J5 5
+	conn GND MOD1 3
+	conn GND MOD1 8
+	conn GND MOD1 13
+	conn GND MOD1 18
+	conn GND MOD1 23
+	conn GND MOD1 28
+	conn GND MOD1 33
+	conn GND MOD1 38
+	conn GND R2 2
+	conn GND U1 10
+	conn GND U1 11
+	conn GND U1 32
+	conn GND U1 46
+	conn GND U1 60
+	conn GND U1 65
+	conn GND U1 79
+	conn GND U1 93
+	conn GND U2 16
+	conn GND U3 16
+	conn GND U4 11
+	conn GND U4 12
+	conn GND U4 13
+	conn GND U5 1
+	conn GND U6 11
+	conn GND U6 12
+	conn GND U6 13
+	conn GND U7 15
+
+	conn JTAG_TCK J2 1
+	conn JTAG_TCK U1 24
+
+	conn JTAG_TDI J2 9
+	conn JTAG_TDI U1 23
+
+	conn JTAG_TDO J2 3
+	conn JTAG_TDO U1 25
+
+	conn JTAG_TMS J2 5
+	conn JTAG_TMS U1 22
+
+	conn MEM_512K_DET MOD1 19
+	conn MEM_512K_DET R2 1
+	conn MEM_512K_DET R4 2
+
+	conn PL_CMD0 MOD1 11
+	conn PL_CMD0 U1 15
+
+	conn PL_CMD1 MOD1 12
+	conn PL_CMD1 U1 16
+
+	conn PL_D0 MOD1 1
+	conn PL_D0 U1 1
+
+	conn PL_D1 MOD1 2
+	conn PL_D1 U1 2
+
+	conn PL_D2 MOD1 4
+	conn PL_D2 U1 3
+
+	conn PL_D3 MOD1 5
+	conn PL_D3 U1 4
+
+	conn PL_D4 MOD1 6
+	conn PL_D4 U1 5
+
+	conn PL_D5 MOD1 7
+	conn PL_D5 U1 6
+
+	conn PL_D6 MOD1 9
+	conn PL_D6 U1 7
+
+	conn PL_D7 MOD1 10
+	conn PL_D7 U1 8
+
+	conn PL_RDY MOD1 16
+	conn PL_RDY U1 19
+
+	conn PL_RD_N MOD1 14
+	conn PL_RD_N U1 17
+
+	conn PL_WR_N MOD1 15
+	conn PL_WR_N U1 18
+
+	conn RS232_DCD0 J4 1
+	conn RS232_DCD0 J4 4
+	conn RS232_DCD0 J4 6
+	conn RS232_DCD0 R5 1
+
+	conn RS232_DCD1 J5 1
+	conn RS232_DCD1 J5 4
+	conn RS232_DCD1 J5 6
+	conn RS232_DCD1 R6 1
+
+	conn RS232_RTS_CTS0 J4 7
+	conn RS232_RTS_CTS0 J4 8
+
+	conn RS232_RTS_CTS1 J5 7
+	conn RS232_RTS_CTS1 J5 8
+
+	conn RS232_RX0 J4 2
+	conn RS232_RX0 U7 13
+
+	conn RS232_RX1 J5 2
+	conn RS232_RX1 U7 8
+
+	conn RS232_TX0 J4 3
+	conn RS232_TX0 U7 14
+
+	conn RS232_TX1 J5 3
+	conn RS232_TX1 U7 7
+
+	conn SA0 U1 30
+	conn SA0 U2 12
+	conn SA0 U3 12
+
+	conn SA1 U1 33
+	conn SA1 U2 11
+	conn SA1 U3 11
+
+	conn SA2 U1 34
+	conn SA2 U2 10
+	conn SA2 U3 10
+
+	conn SA3 U1 35
+	conn SA3 U2 9
+	conn SA3 U3 9
+
+	conn SA4 U1 36
+	conn SA4 U2 8
+	conn SA4 U3 8
+
+	conn SA5 U1 37
+	conn SA5 U2 7
+	conn SA5 U3 7
+
+	conn SA6 U1 38
+	conn SA6 U2 6
+	conn SA6 U3 6
+
+	conn SA7 U1 39
+	conn SA7 U2 5
+	conn SA7 U3 5
+
+	conn SA8 U1 40
+	conn SA8 U2 27
+	conn SA8 U3 27
+
+	conn SA9 U1 41
+	conn SA9 U2 26
+	conn SA9 U3 26
+
+	conn SA10 U1 42
+	conn SA10 U2 23
+	conn SA10 U3 23
+
+	conn SA11 U1 43
+	conn SA11 U2 25
+	conn SA11 U3 25
+
+	conn SA12 U1 44
+	conn SA12 U2 4
+	conn SA12 U3 4
+
+	conn SA13 U1 47
+	conn SA13 U2 28
+	conn SA13 U3 28
+
+	conn SA14 U1 48
+	conn SA14 U2 3
+	conn SA14 U3 3
+
+	conn SA15 U1 49
+	conn SA15 U2 31
+	conn SA15 U3 31
+
+	conn SA16 U1 50
+	conn SA16 U2 2
+	conn SA16 U3 2
+
+	conn SD0 U1 51
+	conn SD0 U4 21
+
+	conn SD1 U1 52
+	conn SD1 U4 20
+
+	conn SD2 U1 53
+	conn SD2 U4 19
+
+	conn SD3 U1 54
+	conn SD3 U4 18
+
+	conn SD4 U1 55
+	conn SD4 U4 17
+
+	conn SD5 U1 56
+	conn SD5 U4 16
+
+	conn SD6 U1 57
+	conn SD6 U4 15
+
+	conn SD7 U1 58
+	conn SD7 U4 14
+
+	conn SD8 U1 61
+	conn SD8 U6 21
+
+	conn SD9 U1 62
+	conn SD9 U6 20
+
+	conn SD10 U1 64
+	conn SD10 U6 19
+
+	conn SD11 U1 66
+	conn SD11 U6 18
+
+	conn SD12 U1 67
+	conn SD12 U6 17
+
+	conn SD13 U1 68
+	conn SD13 U6 16
+
+	conn SD14 U1 69
+	conn SD14 U6 15
+
+	conn SD15 U1 70
+	conn SD15 U6 14
+
+	conn SRAM_A17 U1 100
+	conn SRAM_A17 U2 1
+	conn SRAM_A17 U3 1
+
+	conn SRAM_BUF_OE_N U1 29
+	conn SRAM_BUF_OE_N U4 22
+	conn SRAM_BUF_OE_N U6 22
+
+	conn SRAM_CE_N U1 20
+	conn SRAM_CE_N U2 22
+	conn SRAM_CE_N U3 22
+
+	conn SRAM_D5V_H0 U3 13
+	conn SRAM_D5V_H0 U6 3
+
+	conn SRAM_D5V_H1 U3 14
+	conn SRAM_D5V_H1 U6 4
+
+	conn SRAM_D5V_H2 U3 15
+	conn SRAM_D5V_H2 U6 5
+
+	conn SRAM_D5V_H3 U3 17
+	conn SRAM_D5V_H3 U6 6
+
+	conn SRAM_D5V_H4 U3 18
+	conn SRAM_D5V_H4 U6 7
+
+	conn SRAM_D5V_H5 U3 19
+	conn SRAM_D5V_H5 U6 8
+
+	conn SRAM_D5V_H6 U3 20
+	conn SRAM_D5V_H6 U6 9
+
+	conn SRAM_D5V_H7 U3 21
+	conn SRAM_D5V_H7 U6 10
+
+	conn SRAM_D5V_L0 U2 13
+	conn SRAM_D5V_L0 U4 3
+
+	conn SRAM_D5V_L1 U2 14
+	conn SRAM_D5V_L1 U4 4
+
+	conn SRAM_D5V_L2 U2 15
+	conn SRAM_D5V_L2 U4 5
+
+	conn SRAM_D5V_L3 U2 17
+	conn SRAM_D5V_L3 U4 6
+
+	conn SRAM_D5V_L4 U2 18
+	conn SRAM_D5V_L4 U4 7
+
+	conn SRAM_D5V_L5 U2 19
+	conn SRAM_D5V_L5 U4 8
+
+	conn SRAM_D5V_L6 U2 20
+	conn SRAM_D5V_L6 U4 9
+
+	conn SRAM_D5V_L7 U2 21
+	conn SRAM_D5V_L7 U4 10
+
+	conn SRAM_DIR U1 28
+	conn SRAM_DIR U4 2
+	conn SRAM_DIR U6 2
+
+	conn SRAM_OE_N U1 21
+	conn SRAM_OE_N U2 24
+	conn SRAM_OE_N U3 24
+
+	conn SRAM_P30 JP1 3
+	conn SRAM_P30 R3 2
+	conn SRAM_P30 U2 30
+	conn SRAM_P30 U3 30
+
+	conn SRAM_VDD JP1 1
+	conn SRAM_VDD R4 1
+	conn SRAM_VDD U2 32
+	conn SRAM_VDD U3 32
+
+	conn SRAM_WE_H_N U1 27
+	conn SRAM_WE_H_N U3 29
+
+	conn SRAM_WE_L_N U1 26
+	conn SRAM_WE_L_N U2 29
+
+	conn UART0_DCD D3 2
+	conn UART0_DCD MOD1 26
+	conn UART0_DCD R5 2
+
+	conn UART0_RX MOD1 22
+	conn UART0_RX U7 12
+
+	conn UART0_TX MOD1 21
+	conn UART0_TX U7 11
+
+	conn UART1_DCD D4 2
+	conn UART1_DCD MOD1 29
+	conn UART1_DCD R6 2
+
+	conn UART1_RX MOD1 25
+	conn UART1_RX U7 9
+
+	conn UART1_TX MOD1 24
+	conn UART1_TX U7 10
+
+	conn VIN_5V_FUSED D1 1
+	conn VIN_5V_FUSED F1 2
+
+	conn VIN_5V_RAW F1 1
+	conn VIN_5V_RAW J1 2
+
+	conn V_NEG C9 1
+	conn V_NEG U7 6
+
+	conn V_POS C8 1
+	conn V_POS U7 2
+
+end netlist

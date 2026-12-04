@@ -5,7 +5,7 @@ device=RS232_10P
 T 300 1700 8 10 1 1 0 0 1
 refdes=J?
 T 300 -200 8 10 0 1 0 0 1
-footprint=HDR_2X5_2.54MM
+footprint=connector(2, 5)
 T 300 -400 8 10 0 1 0 0 1
 description=10-Pin IDC RS-232 Header (DB9 pins 1-9: DCD,RX,TX,DTR,GND,DSR,RTS,CTS,RI; 10=NC)
 T 300 -600 8 10 0 1 0 0 1

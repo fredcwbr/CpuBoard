@@ -5,7 +5,7 @@ device=EPM240T100C5N
 T 300 10700 8 10 1 1 0 0 1
 refdes=U?
 T 300 -200 8 10 0 1 0 0 1
-footprint=TQFP100
+footprint=qfp(100, 14x14, 0.5)
 T 300 -400 8 10 0 1 0 0 1
 description=Intel/Altera MAX II CPLD 240 LE TQFP-100
 T 300 -600 8 10 0 1 0 0 1

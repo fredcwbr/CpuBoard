@@ -5,7 +5,7 @@ device=JUMPER_3P
 T 300 1300 8 10 1 1 0 0 1
 refdes=JP?
 T 300 -200 8 10 0 1 0 0 1
-footprint=HDR_1X3_2.54MM
+footprint=connector(1, 3)
 T 300 -400 8 10 0 1 0 0 1
 description=3-Pin Jumper (1=+5V for 28p VCC / 32p CE2, 2=SRAM Pin 30, 3=A17/GND)
 T 300 -600 8 10 0 1 0 0 1

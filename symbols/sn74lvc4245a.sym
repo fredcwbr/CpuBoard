@@ -5,7 +5,7 @@ device=SN74LVC4245A
 T 300 3100 8 10 1 1 0 0 1
 refdes=U?
 T 300 -200 8 10 0 1 0 0 1
-footprint=SOIC24
+footprint=so(24)
 T 300 -400 8 10 0 1 0 0 1
 description=TI 8-Bit Dual-Supply Bus Transceiver (A=5V, B=3.3V)
 T 300 -600 8 10 0 1 0 0 1

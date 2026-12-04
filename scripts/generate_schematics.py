@@ -87,7 +87,7 @@ s1.add_pin_stub(3800, 10400, "right", "GND", 1100)
 
 # Fuse F1, Schottky D1, Regulator U5
 s1.add_2pin_wired(6600, 10800, "fuse-1.sym", "F1", "1A_POLY", 0, "VIN_5V_RAW", "VIN_5V_FUSED", "1206")
-s1.add_2pin_wired(10200, 10600, "diode-1.sym", "D1", "SS34", 200, "VIN_5V_FUSED", "+5V", "SMA")
+s1.add_2pin_wired(10200, 10600, "diode-1.sym", "D1", "SS34", 200, "VIN_5V_FUSED", "+5V", "1206")
 
 # AMS1117-3.3 (height=(2+2)*200=800, width=1200 -> left x=13800, right x=15600)
 s1.add_component(13800, 10200, "ams1117-33.sym", "U5", "AMS1117-3.3")
@@ -96,9 +96,9 @@ s1.add_pin_stub(13800, 10600, "left", "GND", 800)
 s1.add_pin_stub(15600, 10800, "right", "+3V3", 800)
 
 # Bulk & decoupling capacitors + Reset pull-up RC
-s1.add_2pin_wired(3000, 7800, "capacitor-2.sym", "C1", "100uF_16V", 200, "+5V", "GND", "ELEC_6MM")
+s1.add_2pin_wired(3000, 7800, "capacitor-2.sym", "C1", "100uF_16V", 200, "+5V", "GND", "rcy(250)")
 s1.add_2pin_wired(6800, 7800, "capacitor-1.sym", "C2", "100nF", 200, "+5V", "GND", "0805")
-s1.add_2pin_wired(10600, 7800, "capacitor-2.sym", "C3", "100uF_10V", 200, "+3V3", "GND", "ELEC_6MM")
+s1.add_2pin_wired(10600, 7800, "capacitor-2.sym", "C3", "100uF_10V", 200, "+3V3", "GND", "rcy(250)")
 s1.add_2pin_wired(14400, 7800, "capacitor-1.sym", "C4", "100nF", 200, "+3V3", "GND", "0805")
 s1.add_2pin_wired(3000, 5600, "resistor-1.sym", "R1", "10k", 100, "+3V3", "CPLD_RST_N", "0805")
 s1.add_2pin_wired(6800, 5600, "capacitor-1.sym", "C5", "100nF", 200, "CPLD_RST_N", "GND", "0805")

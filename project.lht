@@ -1,0 +1,11 @@
+ha:coraleda-project-v1 {
+ ha:overwrite {
+  ha:rc {
+   li:library_search_paths {
+    ./footprints
+    ../footprints
+    /usr/share/pcb-rnd/footprint
+   }
+  }
+ }
+}
