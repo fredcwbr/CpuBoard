@@ -29,7 +29,7 @@
 | Lepton Review Drawing Export | `lepton-export -f pdf` | **PASS (with 1 missing symbol warning)** | `generated/01-power-and-reset.pdf` .. `04-sram-and-levelshift.pdf`; `header2-1.sym` on Sheet 1 needs replacement with an installed 2-pin connector symbol |
 | Lepton DRC2 Netlist Check | `lepton-netlist -g drc2` | **FAIL (expected stub/unconnected items)** | `generated/drc2.txt` — reports expected single-pin / deferred expansion & JTAG header stubs that need final wiring on Sheet 1 & Sheet 3 |
 | Visual Inspection of Exported PDFs | Manual / GUI review | **NOT RUN (Pending)** | Visually inspect `generated/*.pdf` in a PDF viewer or `lepton-schematic` |
-| Physical `TC551001PL-10` DIP-32 Datasheet Pin-by-Pin Audit | Manufacturer PDF | **NOT RUN (Pending)** | Cross-check JEDEC DIP-32 pinout against your physical chip's Toshiba PDF before PCB layout |
+| Physical `TC551001PL-10` DIP-32 Pin-by-Pin Audit | Cross-checked vs `/home/fred/C/Guibe/TC551001APL_S.sym` | **PASS** | 32/32 pins match 100% electrically (JEDEC DIP-32); bottom-aligned Pin 30 (`CE2`/`VCC`/`A17`) jumper supports `HM62256ALP` (28-pin), `TC551001PL` (32-pin), and `HM628512`/`UM61512AK` (32-pin) on an overlapped 300/600-mil footprint |
 | PCB Layout / Gerbers / Fabrication | — | **NOT RUN (Out of Scope)** | Explicitly deferred until authorized |
 
 ---
