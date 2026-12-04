@@ -279,17 +279,17 @@ write_sym(
     width=1800,
 )
 
-# 11. 3-Pin RS-232 Serial Header (TX, RX, GND)
+# 11. 10-Pin IDC RS-232 Header (Standard DB9 ribbon pinout: pins 1-9, pin 10 NC)
 write_sym(
-    "rs232-3p.sym",
-    "RS232_3P",
+    "rs232-10p.sym",
+    "RS232_10P",
     "J",
-    "HDR_1X3_2.54MM",
-    "3-Pin RS-232 Serial Port Header (TX, RX, GND)",
-    "Standard 2.54mm 3-pin header",
-    [(1, "TX", "pas"), (2, "RX", "pas"), (3, "GND", "pwr")],
-    [],
-    width=1000,
+    "HDR_2X5_2.54MM",
+    "10-Pin IDC RS-232 Header (DB9 pins 1-9: DCD,RX,TX,DTR,GND,DSR,RTS,CTS,RI; 10=NC)",
+    "Standard 2x5 IDC to DB9 RS-232 Header",
+    [(1, "DCD", "pas"), (2, "RXD", "pas"), (3, "TXD", "pas"), (4, "DTR", "pas"), (5, "GND", "pwr")],
+    [(6, "DSR", "pas"), (7, "RTS", "pas"), (8, "CTS", "pas"), (9, "RI", "pas"), (10, "NC_10", "pas")],
+    width=1400,
 )
 
 

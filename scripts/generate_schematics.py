@@ -122,7 +122,7 @@ rp_left_nets = [
 ]
 rp_right_nets = [
     None, "+5V", "GND", None, None, None, None, "GND",
-    None, None, None, None, "GND", "CLK_50M", None, "UART1_RX",
+    None, None, None, "UART1_DCD", "GND", "CLK_50M", "UART0_DCD", "UART1_RX",
     "UART1_TX", "GND", "UART0_RX", "UART0_TX",
 ]
 for idx, net in enumerate(rp_left_nets):
@@ -265,22 +265,31 @@ for idx, net in enumerate(max_left):
 for idx, net in enumerate(max_right):
     s5.add_pin_stub(ux + 2400, uy_top - idx * 200, "right", net, 1200)
 
-# Two 3-pin RS-232 Headers (J4 = UART0, J5 = UART1)
-s5.add_component(11200, 9200, "rs232-3p.sym", "J4", "RS232_UART0")
-s5.add_pin_stub(11200, 10000, "left", "RS232_TX0", 1200)
-s5.add_pin_stub(11200, 9800, "left", "RS232_RX0", 1200)
-s5.add_pin_stub(11200, 9600, "left", "GND", 1200)
+# Two 10-pin IDC RS-232 Headers (J4 = UART0, J5 = UART1; DB9 pins 1-9, pin 10 NC)
+# height=(5+2)*200=1400, width=1400 -> right x = jx+2000
+s5.add_component(11200, 9600, "rs232-10p.sym", "J4", "RS232_UART0")
+for idx, net in enumerate(["RS232_DCD0", "RS232_RX0", "RS232_TX0", None, "GND"]):
+    s5.add_pin_stub(11200, 10800 - idx * 200, "left", net, 1200)
+for idx in range(5):
+    s5.add_pin_stub(13200, 10800 - idx * 200, "right", None, 600)
 
-s5.add_component(11200, 7200, "rs232-3p.sym", "J5", "RS232_UART1")
-s5.add_pin_stub(11200, 8000, "left", "RS232_TX1", 1200)
-s5.add_pin_stub(11200, 7800, "left", "RS232_RX1", 1200)
-s5.add_pin_stub(11200, 7600, "left", "GND", 1200)
+s5.add_component(11200, 7200, "rs232-10p.sym", "J5", "RS232_UART1")
+for idx, net in enumerate(["RS232_DCD1", "RS232_RX1", "RS232_TX1", None, "GND"]):
+    s5.add_pin_stub(11200, 8400 - idx * 200, "left", net, 1200)
+for idx in range(5):
+    s5.add_pin_stub(13200, 8400 - idx * 200, "right", None, 600)
 
-# Charge-pump & decoupling capacitors (5x 100nF)
-s5.add_2pin_wired(3000, 5200, "capacitor-1.sym", "C6", "100nF", 200, "C1_P", "C1_N", "0805")
-s5.add_2pin_wired(6600, 5200, "capacitor-1.sym", "C7", "100nF", 200, "C2_P", "C2_N", "0805")
-s5.add_2pin_wired(10200, 5200, "capacitor-1.sym", "C8", "100nF", 200, "V_POS", "GND", "0805")
-s5.add_2pin_wired(3000, 3200, "capacitor-1.sym", "C9", "100nF", 200, "V_NEG", "GND", "0805")
-s5.add_2pin_wired(6600, 3200, "capacitor-1.sym", "C10", "100nF", 200, "+3V3", "GND", "0805")
+# DCD Sense Clamp Protection (+/-12V RS-232 -> 3.3V safe for RP2040 GP20/GP22)
+s5.add_2pin_wired(3000, 1600, "resistor-1.sym", "R5", "22k", 100, "RS232_DCD0", "UART0_DCD", "0805")
+s5.add_2pin_wired(6600, 1500, "diode-1.sym", "D3", "BZT52C3V3", 200, "GND", "UART0_DCD", "SOD123")
+s5.add_2pin_wired(10200, 1600, "resistor-1.sym", "R6", "22k", 100, "RS232_DCD1", "UART1_DCD", "0805")
+s5.add_2pin_wired(13800, 1500, "diode-1.sym", "D4", "BZT52C3V3", 200, "GND", "UART1_DCD", "SOD123")
+
+# Charge-pump (4x 330nF) & decoupling (1uF) capacitors
+s5.add_2pin_wired(3000, 5200, "capacitor-1.sym", "C6", "330nF", 200, "C1_P", "C1_N", "0805")
+s5.add_2pin_wired(6600, 5200, "capacitor-1.sym", "C7", "330nF", 200, "C2_P", "C2_N", "0805")
+s5.add_2pin_wired(10200, 5200, "capacitor-1.sym", "C8", "330nF", 200, "V_POS", "GND", "0805")
+s5.add_2pin_wired(3000, 3400, "capacitor-1.sym", "C9", "330nF", 200, "V_NEG", "GND", "0805")
+s5.add_2pin_wired(6600, 3400, "capacitor-1.sym", "C10", "1uF", 200, "+3V3", "GND", "0805")
 s5.write("05-rs232-uart.sch")
 
