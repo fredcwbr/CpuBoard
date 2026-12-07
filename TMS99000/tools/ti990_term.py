@@ -78,11 +78,33 @@ def translate_keys(data: bytes) -> bytes:
 
 
 def draw_status(stdout_fd: int, port: str, state: str, row: int = 25) -> None:
-    bar = f" TI-911 | {port} | {state} | ^G=GOLD ^K=CMD ^E=ERASE ^]=Quit "
+    bar = f" TI-911 | {port} | {state} | ^G=GOLD ^K=CMD ^\\=Help ^]=Quit "
     bar = bar[:80].ljust(80)
     # Save cursor, draw reverse-video status line on row 25, restore cursor
     seq = f"\x1b7\x1b[{row};1H\x1b[7m{bar}\x1b[0m\x1b8"
     os.write(stdout_fd, seq.encode("ascii"))
+
+
+def draw_help_overlay(stdout_fd: int) -> None:
+    lines = [
+        "+---------------- TI-911 / DX10 3.7.0 QUICK CHEAT SHEET ----------------+",
+        "| KEYS (LXDE-safe):                                                     |",
+        "|   Ctrl-G / Shift-F10 : GOLD (0x9C)   Ctrl-G + ! : Open SCI Prompt     |",
+        "|   Ctrl-K / Shift-F9  : CMD  (0x9B)   Ctrl-E     : ERASE FIELD (0x80)  |",
+        "|   Ctrl-U / Shift-F12 : ERASE INPUT   Ctrl-]     : Quit ti990_term     |",
+        "|                                                                       |",
+        "| DX10 3.7.0 SCI COMMANDS (UPPERCASE):                                  |",
+        "|   IS  : Init System (Date/Time)      LD  : List Dir (TPSYS -> ST01)   |",
+        "|   ST  : Show Tasks    SS : Show Sys  DT  : Delete Task                |",
+        "|   LF/SF: List/Show File              CF/DF: Copy/Delete File          |",
+        "|   /DEV  /FILE  /PDEV  /SMAIN  /SOP : Command Group Menus              |",
+        "+---------------------- [Press any key to close] -----------------------+",
+    ]
+    out = bytearray(b"\x1b7")
+    for idx, line in enumerate(lines):
+        out.extend(f"\x1b[{6 + idx};4H\x1b[7m{line}\x1b[0m".encode("ascii"))
+    out.extend(b"\x1b8")
+    os.write(stdout_fd, out)
 
 
 def try_open_pty(port: str):
@@ -115,6 +137,7 @@ def main() -> None:
 
     pty_fd = None
     next_retry = 0.0
+    showing_help = False
 
     try:
         tty.setraw(stdin_fd)
@@ -152,11 +175,24 @@ def main() -> None:
                         draw_status(stdout_fd, args.port, f"MUX LOST (retry {int(args.retry)}s)")
                         continue
                     os.write(stdout_fd, data)
+                    if b"\x1b[2J" in data:
+                        draw_status(stdout_fd, args.port, "MUX CONNECTED")
                 elif fd == stdin_fd:
                     raw = os.read(stdin_fd, 64)
                     if not raw or b"\x1d" in raw:  # Ctrl-] exits cleanly
                         running = False
                         break
+                    if showing_help:
+                        showing_help = False
+                        # Clear overlay rows 6..17 cleanly
+                        os.write(stdout_fd, b"\x1b7" + b"".join(
+                            f"\x1b[{6 + i};4H{' ' * 73}".encode("ascii") for i in range(12)
+                        ) + b"\x1b8")
+                        continue
+                    if b"\x1c" in raw:  # Ctrl-\ toggles quick cheat-sheet overlay
+                        showing_help = True
+                        draw_help_overlay(stdout_fd)
+                        continue
                     if pty_fd is not None:
                         out = raw if args.raw_keys else translate_keys(raw)
                         if out:

@@ -146,9 +146,23 @@ static void run_until_stop(tms99000_cpu_t *cpu) {
     unsigned long steps = 0;
 #ifdef PICO_ON_DEVICE
     printf("Running (press Ctrl-C to break)...\r\n");
+    unsigned consecutive_mids = 0u;
     for (;;) {
         if (mon_rtc) ti990_rtc_service(mon_rtc, cpu);
         bool ran = tms99000_step(cpu);
+        if (cpu->mid_trap) {
+            if (++consecutive_mids >= 4u) {
+                if (mon_mux && mon_mux->tx_active_ch != 0u) {
+                    putchar(TI990_MUX_ESC);
+                    putchar('0');
+                    mon_mux->tx_active_ch = 0u;
+                }
+                printf("\r\n[DOUBLE-FAULT: Recursive MID trap halted]");
+                break;
+            }
+        } else {
+            consecutive_mids = 0u;
+        }
         if (!ran) {
             /* Only stop on IDLE if interrupts are masked (IM==0, e.g. crash/halt) */
             if (!cpu->idle || (cpu->st & 0x000Fu) == 0u) break;
