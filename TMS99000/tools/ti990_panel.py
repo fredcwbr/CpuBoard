@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""
+TI-990/10A (TMS99000) Remote Front Panel GUI (Tk/Tcl)
+Connects via the PTY exposed by tools/ti990_mux.py (/tmp/ti990_tty0).
+
+Usage:
+    python3 tools/ti990_panel.py --port /tmp/ti990_tty0
+"""
+
+import argparse
+import os
+import re
+import select
+import sys
+import termios
+import tkinter as tk
+from tkinter import scrolledtext
+
+
+class TI990FrontPanel:
+    def __init__(self, root: tk.Tk, port: str):
+        self.root = root
+        self.root.title("TI-990/10A (TMS99000) Front Panel — RP2040")
+        self.root.configure(bg="#1c1e22")
+        self.port = port
+        self.fd = None
+
+        self.pc_val = 0
+        self.wp_val = 0
+        self.st_val = 0
+        self.sw_vars = [tk.IntVar(value=0) for _ in range(16)]
+        self.cmd_fifo_path = "/tmp/ti990_panel.cmd"
+        self.cmd_fd = None
+
+        self._build_ui()
+        self._open_port()
+        self._open_cmd_fifo()
+        self.root.after(50, self._poll_serial)
+
+    def _build_ui(self):
+        # Header
+        tk.Label(
+            self.root, text="TEXAS INSTRUMENTS  990/10A  (TMS99000 / RP2040)",
+            fg="#e6b800", bg="#1c1e22", font=("Monospace", 13, "bold")
+        ).pack(pady=(8, 4))
+
+        # LED Banks (PC & WP)
+        led_frame = tk.Frame(self.root, bg="#1c1e22")
+        led_frame.pack(padx=10, pady=4, fill="x")
+
+        self.pc_leds = self._make_led_row(led_frame, "PC ", 0)
+        self.wp_leds = self._make_led_row(led_frame, "WP ", 1)
+        self.st_leds = self._make_led_row(led_frame, "ST ", 2)
+
+        self.reg_lbl = tk.Label(
+            self.root, text="PC=0000   WP=0000   ST=0000",
+            fg="#66ff99", bg="#111316", font=("Monospace", 11, "bold"), pady=4
+        )
+        self.reg_lbl.pack(fill="x", padx=10, pady=4)
+
+        # 16 Data/Address Switches
+        sw_frame = tk.LabelFrame(
+            self.root, text="Front Panel Switches (Bit 0 = MSB .. Bit 15 = LSB)",
+            fg="#cccccc", bg="#1c1e22", font=("Monospace", 9)
+        )
+        sw_frame.pack(padx=10, pady=4, fill="x")
+        for i in range(16):
+            cb = tk.Checkbutton(
+                sw_frame, text=f"{i:X}", variable=self.sw_vars[i],
+                command=self._update_sw_label,
+                fg="#ffffff", bg="#1c1e22", selectcolor="#880000",
+                activebackground="#2a2d34", font=("Monospace", 9)
+            )
+            cb.grid(row=0, column=i, padx=2, pady=2)
+
+        self.sw_lbl = tk.Label(
+            sw_frame, text="SW = 0000", fg="#ffaa44", bg="#1c1e22",
+            font=("Monospace", 10, "bold")
+        )
+        self.sw_lbl.grid(row=1, column=0, columnspan=16, pady=(0, 4))
+
+        # Control Buttons
+        btn_frame = tk.Frame(self.root, bg="#1c1e22")
+        btn_frame.pack(padx=10, pady=6)
+
+        buttons = [
+            ("LOAD ROM", lambda: self._send("boot rom\r"), "#b35900"),
+            ("BOOT DS10", lambda: self._send("boot 0\r"), "#006699"),
+            ("RUN", lambda: self._send("g\r"), "#1f7a1f"),
+            ("HALT (^C)", lambda: self._send_raw(b"\x03"), "#a31a1a"),
+            ("STEP", lambda: self._send("s\r"), "#444b57"),
+            ("RESET", lambda: self._send("reset\r"), "#663399"),
+            ("LS DISKS", lambda: self._send("ls\r"), "#335577"),
+            ("REGS", lambda: self._send("r\r"), "#335555"),
+            ("DEMO", lambda: self._send("demo\r"), "#446633"),
+        ]
+        for idx, (label, cmd, color) in enumerate(buttons):
+            tk.Button(
+                btn_frame, text=label, command=cmd, width=10,
+                bg=color, fg="#ffffff", activebackground="#555555",
+                font=("Monospace", 9, "bold")
+            ).grid(row=idx // 5, column=idx % 5, padx=4, pady=3)
+
+        # Console Output
+        self.console = scrolledtext.ScrolledText(
+            self.root, height=14, width=76, bg="#0c0e10", fg="#d8e2dc",
+            insertbackground="#ffffff", font=("Monospace", 9)
+        )
+        self.console.pack(padx=10, pady=(4, 10), fill="both", expand=True)
+
+    def _make_led_row(self, parent, name: str, row: int):
+        tk.Label(
+            parent, text=name, fg="#aaaaaa", bg="#1c1e22",
+            font=("Monospace", 10, "bold")
+        ).grid(row=row, column=0, padx=(2, 6))
+        leds = []
+        for bit in range(16):
+            c = tk.Canvas(parent, width=18, height=18, bg="#1c1e22", highlightthickness=0)
+            c.grid(row=row, column=bit + 1, padx=2, pady=2)
+            oval = c.create_oval(3, 3, 15, 15, fill="#330000", outline="#666666")
+            leds.append((c, oval))
+        return leds
+
+    def _set_led_bank(self, leds, val: int):
+        for bit in range(16):
+            on = (val & (0x8000 >> bit)) != 0
+            c, oval = leds[bit]
+            c.itemconfig(oval, fill="#ff2222" if on else "#330000")
+
+    def _update_sw_label(self):
+        v = 0
+        for i in range(16):
+            if self.sw_vars[i].get():
+                v |= (0x8000 >> i)
+        self.sw_lbl.config(text=f"SW = {v:04X}")
+        self._send(f"sw {v:04X}\r")
+
+    def _open_port(self):
+        try:
+            self.fd = os.open(self.port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+            attrs = termios.tcgetattr(self.fd)
+            attrs[3] &= ~(termios.ECHO | termios.ICANON)
+            termios.tcsetattr(self.fd, termios.TCSANOW, attrs)
+            self._log(f"[Connected to {self.port}]\n")
+        except OSError as e:
+            self._log(f"[Failed to open {self.port}: {e}]\n")
+
+    def _send_raw(self, data: bytes):
+        if self.fd is not None:
+            try:
+                os.write(self.fd, data)
+            except OSError as e:
+                self._log(f"[Write error: {e}]\n")
+
+    def _send(self, text: str):
+        self._send_raw(text.encode("ascii"))
+
+    def _log(self, text: str):
+        self.console.insert(tk.END, text)
+        self.console.see(tk.END)
+        sys.stdout.write(text)
+        sys.stdout.flush()
+
+    def _open_cmd_fifo(self):
+        try:
+            if os.path.exists(self.cmd_fifo_path):
+                os.unlink(self.cmd_fifo_path)
+            os.mkfifo(self.cmd_fifo_path)
+            self.cmd_fd = os.open(self.cmd_fifo_path, os.O_RDWR | os.O_NONBLOCK)
+            self._log(f"[Automation FIFO ready: {self.cmd_fifo_path}]\n")
+        except OSError as e:
+            self._log(f"[FIFO setup warning: {e}]\n")
+
+    def _poll_cmd_fifo(self):
+        if self.cmd_fd is None:
+            return
+        r, _, _ = select.select([self.cmd_fd], [], [], 0)
+        if not r:
+            return
+        try:
+            raw = os.read(self.cmd_fd, 512).decode("utf-8", errors="replace")
+            for line in raw.splitlines():
+                cmd = line.strip()
+                if not cmd:
+                    continue
+                if cmd.lower() in ("halt", "^c", "break"):
+                    self._send_raw(b"\x03")
+                else:
+                    self._send(cmd + "\r")
+        except BlockingIOError:
+            pass
+
+    def _poll_serial(self):
+        self._poll_cmd_fifo()
+        if self.fd is not None:
+            r, _, _ = select.select([self.fd], [], [], 0)
+            if r:
+                try:
+                    data = os.read(self.fd, 1024)
+                    if data:
+                        txt = data.decode("utf-8", errors="replace").replace("\r", "")
+                        # Extract live LED telemetry frames (\x1ePPPPWWWWSSSS\x1f) without spamming log
+                        for tm in re.finditer(r"\x1e([0-9A-F]{4})([0-9A-F]{4})([0-9A-F]{4})\x1f", txt):
+                            self.pc_val = int(tm.group(1), 16)
+                            self.wp_val = int(tm.group(2), 16)
+                            self.st_val = int(tm.group(3), 16)
+                            self._set_led_bank(self.pc_leds, self.pc_val)
+                            self._set_led_bank(self.wp_leds, self.wp_val)
+                            self._set_led_bank(self.st_leds, self.st_val)
+                            self.reg_lbl.config(
+                                text=f"PC={self.pc_val:04X}   WP={self.wp_val:04X}   ST={self.st_val:04X}"
+                            )
+                        clean = re.sub(r"\x1e[0-9A-F]{0,12}\x1f?", "", txt)
+                        if clean:
+                            self._log(clean)
+                            m = re.search(r"PC=([0-9A-F]{4})\s+WP=([0-9A-F]{4})\s+ST=([0-9A-F]{4})", clean)
+                            if m:
+                                self.pc_val = int(m.group(1), 16)
+                                self.wp_val = int(m.group(2), 16)
+                                self.st_val = int(m.group(3), 16)
+                                self._set_led_bank(self.pc_leds, self.pc_val)
+                                self._set_led_bank(self.wp_leds, self.wp_val)
+                                self._set_led_bank(self.st_leds, self.st_val)
+                                self.reg_lbl.config(
+                                    text=f"PC={self.pc_val:04X}   WP={self.wp_val:04X}   ST={self.st_val:04X}"
+                                )
+                except BlockingIOError:
+                    pass
+        self.root.after(50, self._poll_serial)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="TI-990/10A Remote Front Panel GUI (Tk/Tcl)")
+    ap.add_argument("--port", default="/tmp/ti990_tty0", help="PTY path from ti990_mux.py")
+    args = ap.parse_args()
+    root = tk.Tk()
+    TI990FrontPanel(root, args.port)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

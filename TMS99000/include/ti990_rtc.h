@@ -1,0 +1,25 @@
+#ifndef TI990_RTC_H
+#define TI990_RTC_H
+
+#include <stdint.h>
+#include <stdbool.h>
+#include "tms99000.h"
+
+/*
+ * TI-990 Line-Frequency Real-Time Clock (120 Hz, IRQ Level 5)
+ */
+
+#define TI990_RTC_IRQ_LEVEL  5u
+
+typedef struct ti990_rtc {
+    bool          enabled;
+    volatile bool tick_pending;
+    uint32_t      ticks;
+} ti990_rtc_t;
+
+void ti990_rtc_init(ti990_rtc_t *rtc);
+void ti990_rtc_enable(ti990_rtc_t *rtc, bool enable);
+void ti990_rtc_tick(ti990_rtc_t *rtc, tms99000_cpu_t *cpu);
+void ti990_rtc_service(ti990_rtc_t *rtc, tms99000_cpu_t *cpu);
+
+#endif /* TI990_RTC_H */

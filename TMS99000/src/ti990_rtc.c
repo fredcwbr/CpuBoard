@@ -1,0 +1,25 @@
+#include "ti990_rtc.h"
+
+void ti990_rtc_init(ti990_rtc_t *rtc) {
+    rtc->enabled = false;
+    rtc->tick_pending = false;
+    rtc->ticks = 0u;
+}
+
+void ti990_rtc_enable(ti990_rtc_t *rtc, bool enable) {
+    rtc->enabled = enable;
+}
+
+void ti990_rtc_tick(ti990_rtc_t *rtc, tms99000_cpu_t *cpu) {
+    rtc->ticks++;
+    if (rtc->enabled && cpu) {
+        tms99000_set_irq(cpu, TI990_RTC_IRQ_LEVEL, true);
+    }
+}
+
+void ti990_rtc_service(ti990_rtc_t *rtc, tms99000_cpu_t *cpu) {
+    if (rtc && rtc->tick_pending) {
+        rtc->tick_pending = false;
+        ti990_rtc_tick(rtc, cpu);
+    }
+}

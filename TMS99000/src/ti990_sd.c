@@ -1,0 +1,196 @@
+#include "ti990_sd.h"
+#include "pico/stdlib.h"
+#include "hardware/spi.h"
+#include <string.h>
+
+#define SD_SPI spi0
+
+static inline void cs_select(void)   { gpio_put(TI990_SD_PIN_CS, 0); }
+static inline void cs_deselect(void) { gpio_put(TI990_SD_PIN_CS, 1); }
+
+static uint8_t spi_xfer(uint8_t tx) {
+    uint8_t rx = 0xFFu;
+    spi_write_read_blocking(SD_SPI, &tx, &rx, 1);
+    return rx;
+}
+
+static bool wait_ready(uint32_t timeout_ms) {
+    absolute_time_t deadline = make_timeout_time_ms(timeout_ms);
+    while (!time_reached(deadline)) {
+        if (spi_xfer(0xFFu) == 0xFFu) return true;
+    }
+    return false;
+}
+
+static uint8_t send_cmd(uint8_t cmd, uint32_t arg, uint8_t crc) {
+    cs_deselect();
+    spi_xfer(0xFFu);
+    cs_select();
+    if (!wait_ready(100)) {
+        cs_deselect();
+        return 0xFFu;
+    }
+
+    uint8_t pkt[6] = {
+        (uint8_t)(0x40u | cmd),
+        (uint8_t)(arg >> 24),
+        (uint8_t)(arg >> 16),
+        (uint8_t)(arg >> 8),
+        (uint8_t)(arg & 0xFFu),
+        crc
+    };
+    spi_write_blocking(SD_SPI, pkt, 6);
+
+    uint8_t r = 0xFFu;
+    for (int i = 0; i < 16; i++) {
+        r = spi_xfer(0xFFu);
+        if ((r & 0x80u) == 0u) break;
+    }
+    return r;
+}
+
+bool ti990_sd_init(ti990_sd_t *sd) {
+    memset(sd, 0, sizeof(*sd));
+
+    spi_init(SD_SPI, 400 * 1000); /* 400 kHz for SD init */
+    gpio_set_function(TI990_SD_PIN_MISO, GPIO_FUNC_SPI);
+    gpio_set_function(TI990_SD_PIN_SCK,  GPIO_FUNC_SPI);
+    gpio_set_function(TI990_SD_PIN_MOSI, GPIO_FUNC_SPI);
+    gpio_pull_up(TI990_SD_PIN_MISO);
+
+    gpio_init(TI990_SD_PIN_CS);
+    gpio_set_dir(TI990_SD_PIN_CS, GPIO_OUT);
+    cs_deselect();
+
+    /* Send >= 74 dummy clock cycles with CS high */
+    for (int i = 0; i < 10; i++) spi_xfer(0xFFu);
+
+    /* CMD0: Enter SPI idle state */
+    if (send_cmd(0u, 0u, 0x95u) != 0x01u) {
+        cs_deselect();
+        return false;
+    }
+    cs_deselect();
+
+    /* CMD8: Check SDv2 voltage range */
+    uint8_t r8 = send_cmd(8u, 0x000001AAu, 0x87u);
+    bool v2 = false;
+    if (r8 == 0x01u) {
+        uint8_t ocr[4];
+        for (int i = 0; i < 4; i++) ocr[i] = spi_xfer(0xFFu);
+        v2 = (ocr[2] == 0x01u && ocr[3] == 0xAAu);
+    }
+    cs_deselect();
+
+    /* ACMD41: Initialize card */
+    absolute_time_t deadline = make_timeout_time_ms(1000);
+    bool ready = false;
+    while (!time_reached(deadline)) {
+        send_cmd(55u, 0u, 0x01u);
+        cs_deselect();
+        uint8_t r = send_cmd(41u, v2 ? 0x40000000u : 0u, 0x01u);
+        cs_deselect();
+        if (r == 0x00u) {
+            ready = true;
+            break;
+        }
+        sleep_ms(10);
+    }
+    if (!ready) return false;
+
+    /* CMD58: Read OCR to detect SDHC/SDXC block addressing */
+    if (v2 && send_cmd(58u, 0u, 0x01u) == 0x00u) {
+        uint8_t ocr[4];
+        for (int i = 0; i < 4; i++) ocr[i] = spi_xfer(0xFFu);
+        sd->sdhc = (ocr[0] & 0x40u) != 0u;
+    }
+    cs_deselect();
+
+    if (!sd->sdhc) {
+        /* Force 512-byte block length for SDSC */
+        send_cmd(16u, 512u, 0x01u);
+        cs_deselect();
+    }
+
+    /* Switch to 12 MHz for normal reads/writes */
+    spi_set_baudrate(SD_SPI, 12 * 1000 * 1000);
+    sd->initialized = true;
+    return true;
+}
+
+bool ti990_sd_read_block512(const ti990_sd_t *sd, uint32_t block, uint8_t buf[512]) {
+    if (!sd || !sd->initialized) return false;
+    uint32_t addr = sd->sdhc ? block : (block * 512u);
+
+    if (send_cmd(17u, addr, 0x01u) != 0x00u) {
+        cs_deselect();
+        return false;
+    }
+
+    absolute_time_t deadline = make_timeout_time_ms(200);
+    uint8_t token = 0xFFu;
+    while (!time_reached(deadline)) {
+        token = spi_xfer(0xFFu);
+        if (token != 0xFFu) break;
+    }
+    if (token != 0xFEu) {
+        cs_deselect();
+        return false;
+    }
+
+    spi_read_blocking(SD_SPI, 0xFFu, buf, 512);
+    spi_xfer(0xFFu); /* CRC */
+    spi_xfer(0xFFu);
+    cs_deselect();
+    spi_xfer(0xFFu);
+    return true;
+}
+
+bool ti990_sd_write_block512(const ti990_sd_t *sd, uint32_t block, const uint8_t buf[512]) {
+    if (!sd || !sd->initialized) return false;
+    uint32_t addr = sd->sdhc ? block : (block * 512u);
+
+    if (send_cmd(24u, addr, 0x01u) != 0x00u) {
+        cs_deselect();
+        return false;
+    }
+
+    spi_xfer(0xFFu);
+    spi_xfer(0xFEu); /* Data start token */
+    spi_write_blocking(SD_SPI, buf, 512);
+    spi_xfer(0xFFu); /* Dummy CRC */
+    spi_xfer(0xFFu);
+
+    uint8_t resp = spi_xfer(0xFFu);
+    bool ok = ((resp & 0x1Fu) == 0x05u) && wait_ready(500);
+    cs_deselect();
+    spi_xfer(0xFFu);
+    return ok;
+}
+
+bool ti990_sd_blk_read(void *ctx, uint32_t lba512, uint8_t buf[512]) {
+    return ti990_sd_read_block512((const ti990_sd_t *)ctx, lba512, buf);
+}
+
+bool ti990_sd_blk_write(void *ctx, uint32_t lba512, const uint8_t buf[512]) {
+    return ti990_sd_write_block512((const ti990_sd_t *)ctx, lba512, buf);
+}
+
+bool ti990_sd_ds10_read(void *ctx, uint8_t unit, uint32_t lba, uint8_t out[DS10_SECTOR_SIZE]) {
+    (void)unit;
+    const ti990_sd_t *sd = (const ti990_sd_t *)ctx;
+    uint8_t blk[512];
+    if (!ti990_sd_read_block512(sd, lba >> 1, blk)) return false;
+    memcpy(out, blk + ((lba & 1u) ? 256u : 0u), DS10_SECTOR_SIZE);
+    return true;
+}
+
+bool ti990_sd_ds10_write(void *ctx, uint8_t unit, uint32_t lba, const uint8_t in[DS10_SECTOR_SIZE]) {
+    (void)unit;
+    const ti990_sd_t *sd = (const ti990_sd_t *)ctx;
+    uint8_t blk[512];
+    uint32_t b = lba >> 1;
+    if (!ti990_sd_read_block512(sd, b, blk)) return false;
+    memcpy(blk + ((lba & 1u) ? 256u : 0u), in, DS10_SECTOR_SIZE);
+    return ti990_sd_write_block512(sd, b, blk);
+}
