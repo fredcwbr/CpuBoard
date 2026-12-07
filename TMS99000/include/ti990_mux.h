@@ -48,6 +48,7 @@ typedef struct ti990_mux {
     bool                panel_ready;    /* Front Panel bit 10/11/12/14 ready */
     /* TI-911 VDT state (CRU 0x0100 -> bit_addr 0x0080..0x008F, mapped to Ch 1) */
     bool                v911_wrdsel;
+    bool                v911_wrdsel_prev;
     uint16_t            v911_cursor;
     uint16_t            v911_last_cursor;
     uint8_t             v911_outchar;

@@ -146,6 +146,7 @@ uint8_t ti990_mux_cru_read(void *ctx, uint16_t bit_addr) {
         } else {
             if (off < 8u) return (uint8_t)((m->v911_cursor >> off) & 1u);
             if (off == 11u) return (m->v911_inchar & 0x80u) ? 1u : 0u; /* TB 3: key bit 7 (GOLD/CMD) */
+            if (off == 13u) return m->v911_wrdsel_prev ? 1u : 0u;      /* TB 5: previous wrdsel state */
             return 0u; /* TB 6 (off 14): no keyboard error/overrun */
         }
         return 0u;
@@ -185,6 +186,7 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
     if (bit_addr >= 0x0080u && bit_addr < 0x0090u) {
         uint16_t off = (uint16_t)(bit_addr - 0x0080u);
         if (off == 15u) {
+            m->v911_wrdsel_prev = m->v911_wrdsel;
             m->v911_wrdsel = (val != 0u);
             m->v911_stcr_seq = false;
             return;

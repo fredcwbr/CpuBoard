@@ -112,8 +112,8 @@ bool ti990_sd_init(ti990_sd_t *sd) {
         cs_deselect();
     }
 
-    /* Switch to 12 MHz for normal reads/writes */
-    spi_set_baudrate(SD_SPI, 12 * 1000 * 1000);
+    /* Switch to 4 MHz for reliable jumper-wire SPI reads/writes */
+    spi_set_baudrate(SD_SPI, 4 * 1000 * 1000);
     sd->initialized = true;
     return true;
 }

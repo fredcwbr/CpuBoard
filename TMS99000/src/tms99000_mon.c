@@ -104,12 +104,20 @@ static void print_help(void) {
 
 static bool read_line(char *buf, size_t maxlen) {
     size_t pos = 0;
+    bool in_mux_esc = false;
     for (;;) {
         int c = getchar();
         if (c == EOF) {
             if (pos == 0) return false;
             buf[pos] = '\0';
             return true;
+        }
+        if (in_mux_esc) {
+            in_mux_esc = false;
+            if (c != TI990_MUX_ESC) continue; /* Consume mux channel selector byte ('0'..'3') */
+        } else if (c == TI990_MUX_ESC) {
+            in_mux_esc = true;
+            continue;
         }
         if (c == '\r' || c == '\n') {
             printf("\r\n");
