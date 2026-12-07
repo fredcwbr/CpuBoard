@@ -206,16 +206,16 @@ VT102_TO_TI911 = {
     b"\x1b[19~": b"\x88",  # F8
     b"\x1b[20~":   b"\x9b",  # F9  -> TI-911 CMD (per sim990/sim911.c)
     b"\x1b[21~":   b"\x9c",  # F10 -> TI-911 GOLD
-    b"\x1b[23~":   b"\x80",  # F11 -> TI-911 ERASE FIELD
-    b"\x1b[24~":   b"\x81",  # F12 -> TI-911 ERASE INPUT
+    b"\x1b[23~":   b"\x8e",  # F11 -> TI-911 ERASE FIELD (0x8E)
+    b"\x1b[24~":   b"\x8f",  # F12 -> TI-911 ERASE INPUT (0x8F)
     b"\x1b[20;2~": b"\x9b",  # Shift+F9  -> CMD (LXDE-safe)
     b"\x1b[21;2~": b"\x9c",  # Shift+F10 -> GOLD (LXDE-safe)
-    b"\x1b[23;2~": b"\x80",  # Shift+F11 -> ERASE FIELD (LXDE-safe)
-    b"\x1b[24;2~": b"\x81",  # Shift+F12 -> ERASE INPUT (LXDE-safe)
+    b"\x1b[23;2~": b"\x8e",  # Shift+F11 -> ERASE FIELD (LXDE-safe)
+    b"\x1b[24;2~": b"\x8f",  # Shift+F12 -> ERASE INPUT (LXDE-safe)
     b"\x07":       b"\x9c",  # Ctrl-G -> TI-911 GOLD
     b"\x0b":       b"\x9b",  # Ctrl-K -> TI-911 CMD
-    b"\x05":       b"\x80",  # Ctrl-E -> TI-911 ERASE FIELD
-    b"\x15":       b"\x81",  # Ctrl-U -> TI-911 ERASE INPUT
+    b"\x05":       b"\x8e",  # Ctrl-E -> TI-911 ERASE FIELD
+    b"\x15":       b"\x8f",  # Ctrl-U -> TI-911 ERASE INPUT
 }
 
 

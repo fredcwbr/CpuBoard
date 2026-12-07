@@ -44,16 +44,16 @@ KEYMAP = {
     b"\x1b[19~":   b"\x88",  # F8
     b"\x1b[20~":   b"\x9b",  # F9  -> CMD
     b"\x1b[21~":   b"\x9c",  # F10 -> GOLD
-    b"\x1b[23~":   b"\x80",  # F11 -> ERASE FIELD
-    b"\x1b[24~":   b"\x81",  # F12 -> ERASE INPUT
+    b"\x1b[23~":   b"\x8e",  # F11 -> ERASE FIELD (TI-911 0x8E)
+    b"\x1b[24~":   b"\x8f",  # F12 -> ERASE INPUT (TI-911 0x8F)
     b"\x1b[20;2~": b"\x9b",  # Shift+F9  -> CMD (LXDE-safe)
     b"\x1b[21;2~": b"\x9c",  # Shift+F10 -> GOLD (LXDE-safe)
-    b"\x1b[23;2~": b"\x80",  # Shift+F11 -> ERASE FIELD (LXDE-safe)
-    b"\x1b[24;2~": b"\x81",  # Shift+F12 -> ERASE INPUT (LXDE-safe)
+    b"\x1b[23;2~": b"\x8e",  # Shift+F11 -> ERASE FIELD (LXDE-safe)
+    b"\x1b[24;2~": b"\x8f",  # Shift+F12 -> ERASE INPUT (LXDE-safe)
     b"\x07":       b"\x9c",  # Ctrl-G -> GOLD
     b"\x0b":       b"\x9b",  # Ctrl-K -> CMD
-    b"\x05":       b"\x80",  # Ctrl-E -> ERASE FIELD
-    b"\x15":       b"\x81",  # Ctrl-U -> ERASE INPUT
+    b"\x05":       b"\x8e",  # Ctrl-E -> ERASE FIELD
+    b"\x15":       b"\x8f",  # Ctrl-U -> ERASE INPUT
 }
 
 

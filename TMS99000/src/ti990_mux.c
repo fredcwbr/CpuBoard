@@ -88,6 +88,12 @@ void ti990_mux_reset(ti990_mux_t *mux) {
     mux->v911_cursor = 0u;
     mux->v911_last_cursor = 0xFFFFu;
     mux->v911_kb_ready = false;
+    mux->v911_stcr_seq = false;
+    mux->rx_in_esc = false;
+    for (uint8_t i = 0; i < TI990_MUX_CHANNELS; i++) {
+        mux->ch[i].rx_head = 0u;
+        mux->ch[i].rx_tail = 0u;
+    }
     memset(mux->v911_screen, ' ', sizeof(mux->v911_screen));
     /* Clear host VDT framebuffer & terminal on Channel 1, then return to Channel 0 */
     static const char cls[] = "\x1b[2J\x1b[H";

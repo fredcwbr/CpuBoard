@@ -312,13 +312,16 @@ void tms99000_mon_run(tms99000_cpu_t *cpu) {
                 uint8_t sec[DS10_SECTOR_SIZE];
                 bool ok = true;
                 if (mon_mux) ti990_mux_reset(mon_mux);
-                /* Warm-reset MMU, Pager, VDT, and RTC before loading Stage-1 */
+                /* Warm-reset MMU, Pager, VDT, DS10, RTC, and CPU flags to match cold boot */
                 ti990_rgb_set_red(false);
+                cpu->mid_trap = false;
+                cpu->priv_violation = false;
                 if (mon_mux && mon_mux->mmu) {
                     memset(mon_mux->mmu->maps, 0, sizeof(mon_mux->mmu->maps));
                     mon_mux->mmu->map_enabled = false;
                     mon_mux->mmu->override_active = false;
                     mon_mux->mmu->tiline_timeout = false;
+                    mon_mux->mmu->boot_rom_enabled = true;
                 }
                 if (mon_pager) {
                     ti990_pager_reset(mon_pager);
@@ -328,10 +331,14 @@ void tms99000_mon_run(tms99000_cpu_t *cpu) {
                 }
                 if (mon_rtc) {
                     mon_rtc->tick_pending = false;
+                    mon_rtc->ticks = 0u;
                 }
                 if (mon_ds10) {
                     memset(mon_ds10->regs, 0, sizeof(mon_ds10->regs));
+                    memset(mon_ds10->cache, 0, sizeof(mon_ds10->cache));
                     mon_ds10->regs[7] = DS10_STAT_IDLE;
+                    mon_ds10->read_count = 0u;
+                    mon_ds10->write_count = 0u;
                 }
                 /* 1) Load DX10 Volume Label (LBA 0 -> 0x0200, 1 sector) */
                 if (!ti990_ds10_read_sector(mon_ds10, (uint8_t)unit, 0u, sec)) {
