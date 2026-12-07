@@ -142,6 +142,26 @@ static bool read_line(char *buf, size_t maxlen) {
     }
 }
 
+static void print_mmu_state(const tms99000_cpu_t *cpu) {
+    if (!mon_ds10 || !mon_ds10->mmu) {
+        printf("MMU: not attached\r\n");
+        return;
+    }
+    const ti990_mmu_t *mmu = mon_ds10->mmu;
+    unsigned mf = (cpu->st & TMS_ST_MF) ? 1u : 0u;
+    uint32_t phys_pc = ti990_mmu_translate(mmu, cpu->pc);
+    printf("MMU: EN=%d MF=%u ROM=%d  phys(PC=%04X)=%06lX\r\n",
+           mmu->map_enabled ? 1 : 0, mf, mmu->boot_rom_enabled ? 1 : 0,
+           cpu->pc, (unsigned long)(phys_pc & 0xFFFFFFu));
+    for (int m = 0; m < 2; m++) {
+        printf("  M%d: L0=%04X B0=%06lX  L1=%04X B1=%06lX  L2=%04X B2=%06lX\r\n",
+               m,
+               mmu->maps[m].limit[0], (unsigned long)(mmu->maps[m].bias[0] & 0xFFFFFFu),
+               mmu->maps[m].limit[1], (unsigned long)(mmu->maps[m].bias[1] & 0xFFFFFFu),
+               mmu->maps[m].limit[2], (unsigned long)(mmu->maps[m].bias[2] & 0xFFFFFFu));
+    }
+}
+
 static void run_until_stop(tms99000_cpu_t *cpu) {
     unsigned long steps = 0;
 #ifdef PICO_ON_DEVICE
@@ -151,12 +171,13 @@ static void run_until_stop(tms99000_cpu_t *cpu) {
         if (mon_rtc) ti990_rtc_service(mon_rtc, cpu);
         bool ran = tms99000_step(cpu);
         if (cpu->mid_trap) {
+            if (mon_mux && mon_mux->tx_active_ch != 0u) {
+                putchar(TI990_MUX_ESC);
+                putchar('0');
+                mon_mux->tx_active_ch = 0u;
+            }
+            print_mmu_state(cpu);
             if (++consecutive_mids >= 4u) {
-                if (mon_mux && mon_mux->tx_active_ch != 0u) {
-                    putchar(TI990_MUX_ESC);
-                    putchar('0');
-                    mon_mux->tx_active_ch = 0u;
-                }
                 printf("\r\n[DOUBLE-FAULT: Recursive MID trap halted]");
                 break;
             }
@@ -197,8 +218,25 @@ static void run_until_stop(tms99000_cpu_t *cpu) {
                 putchar('0');
                 mon_mux->tx_active_ch = 0u;
             }
-            /* Live Front Panel LED telemetry frame (0x1E = RS, hidden from console log) */
-            printf("\x1e%04X%04X%04X\x1f", cpu->pc, cpu->wp, cpu->st);
+            /* Live Front Panel LED + MMU telemetry frame (0x1E = RS, hidden from console log) */
+            if (mon_ds10 && mon_ds10->mmu) {
+                const ti990_mmu_t *mmu = mon_ds10->mmu;
+                unsigned flags = (mmu->map_enabled ? 1u : 0u)
+                               | (((cpu->st & TMS_ST_MF) ? 1u : 0u) << 1)
+                               | ((mmu->boot_rom_enabled ? 1u : 0u) << 2);
+                printf("\x1e%04X%04X%04X:%X:%04X,%04X,%04X,%06lX,%06lX,%06lX:%04X,%04X,%04X,%06lX,%06lX,%06lX\x1f",
+                       cpu->pc, cpu->wp, cpu->st, flags,
+                       mmu->maps[0].limit[0], mmu->maps[0].limit[1], mmu->maps[0].limit[2],
+                       (unsigned long)(mmu->maps[0].bias[0] & 0xFFFFFFu),
+                       (unsigned long)(mmu->maps[0].bias[1] & 0xFFFFFFu),
+                       (unsigned long)(mmu->maps[0].bias[2] & 0xFFFFFFu),
+                       mmu->maps[1].limit[0], mmu->maps[1].limit[1], mmu->maps[1].limit[2],
+                       (unsigned long)(mmu->maps[1].bias[0] & 0xFFFFFFu),
+                       (unsigned long)(mmu->maps[1].bias[1] & 0xFFFFFFu),
+                       (unsigned long)(mmu->maps[1].bias[2] & 0xFFFFFFu));
+            } else {
+                printf("\x1e%04X%04X%04X\x1f", cpu->pc, cpu->wp, cpu->st);
+            }
             fflush(stdout);
         }
     }
@@ -236,6 +274,8 @@ void tms99000_mon_run(tms99000_cpu_t *cpu) {
             print_help();
         } else if (strcmp(cmd, "r") == 0) {
             tms99000_mon_print_regs(cpu);
+        } else if (strcmp(cmd, "mmu") == 0) {
+            print_mmu_state(cpu);
         } else if (strcmp(cmd, "e") == 0 && n >= 2) {
             unsigned cnt = (n >= 3) ? a2 : 8u;
             for (unsigned i = 0; i < cnt; i++) {

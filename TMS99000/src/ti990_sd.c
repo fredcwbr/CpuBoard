@@ -2,6 +2,7 @@
 #include "pico/stdlib.h"
 #include "hardware/spi.h"
 #include <string.h>
+#include <stdio.h>
 
 #define SD_SPI spi0
 
@@ -118,32 +119,57 @@ bool ti990_sd_init(ti990_sd_t *sd) {
     return true;
 }
 
+static uint16_t sd_crc16_ccitt(const uint8_t *data, size_t len) {
+    uint16_t crc = 0x0000u;
+    for (size_t i = 0; i < len; i++) {
+        crc ^= (uint16_t)data[i] << 8;
+        for (int b = 0; b < 8; b++) {
+            if (crc & 0x8000u) crc = (uint16_t)((crc << 1) ^ 0x1021u);
+            else               crc = (uint16_t)(crc << 1);
+        }
+    }
+    return crc;
+}
+
 bool ti990_sd_read_block512(const ti990_sd_t *sd, uint32_t block, uint8_t buf[512]) {
     if (!sd || !sd->initialized) return false;
     uint32_t addr = sd->sdhc ? block : (block * 512u);
 
-    if (send_cmd(17u, addr, 0x01u) != 0x00u) {
-        cs_deselect();
-        return false;
-    }
+    for (int attempt = 0; attempt < 3; attempt++) {
+        if (send_cmd(17u, addr, 0x01u) != 0x00u) {
+            cs_deselect();
+            continue;
+        }
 
-    absolute_time_t deadline = make_timeout_time_ms(200);
-    uint8_t token = 0xFFu;
-    while (!time_reached(deadline)) {
-        token = spi_xfer(0xFFu);
-        if (token != 0xFFu) break;
-    }
-    if (token != 0xFEu) {
-        cs_deselect();
-        return false;
-    }
+        absolute_time_t deadline = make_timeout_time_ms(200);
+        uint8_t token = 0xFFu;
+        while (!time_reached(deadline)) {
+            token = spi_xfer(0xFFu);
+            if (token != 0xFFu) break;
+        }
+        if (token != 0xFEu) {
+            cs_deselect();
+            continue;
+        }
 
-    spi_read_blocking(SD_SPI, 0xFFu, buf, 512);
-    spi_xfer(0xFFu); /* CRC */
-    spi_xfer(0xFFu);
-    cs_deselect();
-    spi_xfer(0xFFu);
-    return true;
+        spi_read_blocking(SD_SPI, 0xFFu, buf, 512);
+        uint8_t crc_hi = spi_xfer(0xFFu);
+        uint8_t crc_lo = spi_xfer(0xFFu);
+        cs_deselect();
+        spi_xfer(0xFFu);
+
+        uint16_t got_crc = (uint16_t)(((uint16_t)crc_hi << 8) | crc_lo);
+        uint16_t exp_crc = sd_crc16_ccitt(buf, 512u);
+        if (got_crc == exp_crc) {
+            return true;
+        }
+#ifdef PICO_ON_DEVICE
+        printf("\r\n[SD CRC ERR blk=%lu got=%04X exp=%04X try=%d]\r\n",
+               (unsigned long)block, got_crc, exp_crc, attempt + 1);
+        fflush(stdout);
+#endif
+    }
+    return false;
 }
 
 bool ti990_sd_write_block512(const ti990_sd_t *sd, uint32_t block, const uint8_t buf[512]) {

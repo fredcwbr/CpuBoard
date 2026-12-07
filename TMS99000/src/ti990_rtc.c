@@ -5,6 +5,7 @@ void ti990_rtc_init(ti990_rtc_t *rtc) {
     rtc->enabled = false;
     rtc->tick_pending = false;
     rtc->ticks = 0u;
+    rtc->last_irq_instr = 0u;
 }
 
 void ti990_rtc_enable(ti990_rtc_t *rtc, bool enable) {
@@ -22,8 +23,13 @@ void ti990_rtc_tick(ti990_rtc_t *rtc, tms99000_cpu_t *cpu) {
 }
 
 void ti990_rtc_service(ti990_rtc_t *rtc, tms99000_cpu_t *cpu) {
-    if (rtc && rtc->tick_pending) {
-        rtc->tick_pending = false;
-        ti990_rtc_tick(rtc, cpu);
+    if (!rtc || !rtc->tick_pending) return;
+    if (cpu && !cpu->idle &&
+        cpu->instr_count >= rtc->last_irq_instr &&
+        (cpu->instr_count - rtc->last_irq_instr) < TI990_RTC_MIN_INSTRS) {
+        return; /* Defer IRQ until at least TI990_RTC_MIN_INSTRS have executed */
     }
+    rtc->tick_pending = false;
+    if (cpu) rtc->last_irq_instr = cpu->instr_count;
+    ti990_rtc_tick(rtc, cpu);
 }

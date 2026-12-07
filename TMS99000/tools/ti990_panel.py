@@ -48,13 +48,47 @@ class TI990FrontPanel:
             fg="#e6b800", bg="#1c1e22", font=("Monospace", 13, "bold")
         ).pack(pady=(8, 4))
 
-        # LED Banks (PC & WP)
-        led_frame = tk.Frame(self.root, bg="#1c1e22")
-        led_frame.pack(padx=10, pady=4, fill="x")
+        # Top area: LED Banks (left) + MMU Mapper Table (right)
+        top_frame = tk.Frame(self.root, bg="#1c1e22")
+        top_frame.pack(padx=10, pady=4, fill="x")
+
+        led_frame = tk.Frame(top_frame, bg="#1c1e22")
+        led_frame.pack(side="left", anchor="n")
 
         self.pc_leds = self._make_led_row(led_frame, "PC ", 0)
         self.wp_leds = self._make_led_row(led_frame, "WP ", 1)
         self.st_leds = self._make_led_row(led_frame, "ST ", 2)
+
+        mmu_frame = tk.LabelFrame(
+            top_frame, text="MMU Mapper",
+            fg="#cccccc", bg="#1c1e22", font=("Monospace", 9, "bold"),
+            padx=6, pady=2
+        )
+        mmu_frame.pack(side="right", padx=(12, 0), anchor="n", fill="y")
+
+        self.mmu_status_lbl = tk.Label(
+            mmu_frame, text="EN:OFF  MF:0  ROM:ON ",
+            fg="#8899aa", bg="#111316", font=("Monospace", 9, "bold"),
+            padx=4, pady=2
+        )
+        self.mmu_status_lbl.pack(fill="x", pady=(0, 2))
+
+        tk.Label(
+            mmu_frame, text="SEG  LIMIT   BIAS  ",
+            fg="#888888", bg="#1c1e22", font=("Monospace", 8, "bold"),
+            anchor="w"
+        ).pack(fill="x")
+
+        self.mmu_rows = []
+        for m in range(2):
+            for s in range(3):
+                lbl = tk.Label(
+                    mmu_frame, text=f"M{m}.{s}  0000  000000",
+                    fg="#8899aa", bg="#111316", font=("Monospace", 9),
+                    anchor="w", padx=4
+                )
+                lbl.pack(fill="x")
+                self.mmu_rows.append(lbl)
 
         self.reg_lbl = tk.Label(
             self.root, text="PC=0000   WP=0000   ST=0000",
@@ -96,7 +130,9 @@ class TI990FrontPanel:
             ("RESET", lambda: self._send("reset\r"), "#663399"),
             ("LS DISKS", lambda: self._send("ls\r"), "#335577"),
             ("REGS", lambda: self._send("r\r"), "#335555"),
+            ("MMU", lambda: self._send("mmu\r"), "#335566"),
             ("DEMO", lambda: self._send("demo\r"), "#446633"),
+            ("CLEAR LOG", lambda: self.console.delete("1.0", tk.END), "#554433"),
         ]
         for idx, (label, cmd, color) in enumerate(buttons):
             tk.Button(
@@ -250,8 +286,8 @@ class TI990FrontPanel:
                 self._close_port("DISCONNECTED")
             elif data:
                 txt = data.decode("utf-8", errors="replace").replace("\r", "")
-                # Extract live LED telemetry frames (\x1ePPPPWWWWSSSS\x1f) without spamming log
-                for tm in re.finditer(r"\x1e([0-9A-F]{4})([0-9A-F]{4})([0-9A-F]{4})\x1f", txt):
+                # Extract live LED + MMU telemetry frames (\x1ePPPPWWWWSSSS[:FLAGS:M0:M1]\x1f) without spamming log
+                for tm in re.finditer(r"\x1e([0-9A-F]{4})([0-9A-F]{4})([0-9A-F]{4})(?::([0-9A-F]):([0-9A-F,]+):([0-9A-F,]+))?\x1f", txt):
                     self.pc_val = int(tm.group(1), 16)
                     self.wp_val = int(tm.group(2), 16)
                     self.st_val = int(tm.group(3), 16)
@@ -261,7 +297,26 @@ class TI990FrontPanel:
                     self.reg_lbl.config(
                         text=f"PC={self.pc_val:04X}   WP={self.wp_val:04X}   ST={self.st_val:04X}"
                     )
-                clean = re.sub(r"\x1e[0-9A-F]{0,12}\x1f?", "", txt)
+                    if tm.group(4) is not None:
+                        flags = int(tm.group(4), 16)
+                        en = bool(flags & 1)
+                        mf = (flags >> 1) & 1
+                        rom = bool(flags & 4)
+                        self.mmu_status_lbl.config(
+                            text=f"EN:{'ON ' if en else 'OFF'} MF:{mf} ROM:{'ON ' if rom else 'OFF'}",
+                            fg="#66ff99" if en else "#8899aa",
+                        )
+                        for m_idx, grp in enumerate((tm.group(5), tm.group(6))):
+                            parts = grp.split(",")
+                            if len(parts) == 6:
+                                active = en and (mf == m_idx)
+                                fg = "#66ff99" if active else "#8899aa"
+                                for s_idx in range(3):
+                                    self.mmu_rows[m_idx * 3 + s_idx].config(
+                                        text=f"M{m_idx}.{s_idx}  {parts[s_idx]}  {parts[3 + s_idx]}",
+                                        fg=fg,
+                                    )
+                clean = re.sub(r"\x1e[^\x1f]*\x1f?", "", txt)
                 if clean:
                     self._log(clean)
                     m = re.search(r"PC=([0-9A-F]{4})\s+WP=([0-9A-F]{4})\s+ST=([0-9A-F]{4})", clean)

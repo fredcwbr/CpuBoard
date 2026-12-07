@@ -343,10 +343,21 @@ def main() -> None:
             rlist, _, _ = select.select([ser_fd] + masters, [], [], 0.2)
             for fd in rlist:
                 if fd == ser_fd:
-                    try:
-                        data = os.read(ser_fd, 1024)
-                    except BlockingIOError:
-                        continue
+                    chunks = []
+                    total_len = 0
+                    while total_len < 4096:
+                        try:
+                            chunk = os.read(ser_fd, 4096 - total_len)
+                        except BlockingIOError:
+                            break
+                        if not chunk:
+                            break
+                        chunks.append(chunk)
+                        total_len += len(chunk)
+                        # Brief 2ms check to coalesce multi-packet USB bursts without adding lag
+                        if not select.select([ser_fd], [], [], 0.002)[0]:
+                            break
+                    data = b"".join(chunks)
                     if not data:
                         continue
                     out = bytearray()

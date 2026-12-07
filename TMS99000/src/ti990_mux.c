@@ -218,7 +218,7 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
                 if (val) m->v911_outchar |= (uint8_t)(1u << off);
                 else     m->v911_outchar &= (uint8_t)~(1u << off);
             }
-            if (off == 7u) {
+            if (off == 7u || (off == 10u && val != 0u)) {
                 if (m->v911_cursor != m->v911_last_cursor && m->v911_cursor < 1920u) {
                     unsigned row = (unsigned)(m->v911_cursor / 80u) + 1u;
                     unsigned col = (unsigned)(m->v911_cursor % 80u) + 1u;
@@ -233,8 +233,13 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
                     esc[n++] = 'H';
                     for (int k = 0; k < n; k++) mux_chan_tx(&m->ch[1], (uint8_t)esc[k]);
                 }
-                uint8_t ch = (uint8_t)(m->v911_outchar & 0x7Fu);
-                uint8_t disp = (ch >= 0x20u && ch <= 0x7Eu) ? ch : (uint8_t)' ';
+                uint8_t disp;
+                if (off == 10u) {
+                    disp = (uint8_t)' '; /* TI-911 CRU bit 10 (wrdsel=0): erase char & advance */
+                } else {
+                    uint8_t ch = (uint8_t)(m->v911_outchar & 0x7Fu);
+                    disp = (ch >= 0x20u && ch <= 0x7Eu) ? ch : (uint8_t)' ';
+                }
                 if (m->v911_cursor < 1920u) m->v911_screen[m->v911_cursor] = disp;
                 mux_chan_tx(&m->ch[1], disp);
                 m->v911_cursor = (uint16_t)((m->v911_cursor + 1u) % 1920u);
