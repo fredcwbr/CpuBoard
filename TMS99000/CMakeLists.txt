@@ -27,6 +27,7 @@ add_executable(tms99000_rp2040
     src/ti990_mux.c
     src/ti990_rtc.c
     src/ti990_ds1307.c
+    src/ti990_rgb.c
     src/main_rp2040.c
 )
 

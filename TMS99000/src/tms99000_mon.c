@@ -1,5 +1,6 @@
 #include "tms99000_mon.h"
 #include "ti990_ds1307.h"
+#include "ti990_rgb.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -298,6 +299,7 @@ void tms99000_mon_run(tms99000_cpu_t *cpu) {
                 bool ok = true;
                 if (mon_mux) ti990_mux_reset(mon_mux);
                 /* Warm-reset MMU, Pager, VDT, and RTC before loading Stage-1 */
+                ti990_rgb_set_red(false);
                 if (mon_mux && mon_mux->mmu) {
                     memset(mon_mux->mmu->maps, 0, sizeof(mon_mux->mmu->maps));
                     mon_mux->mmu->map_enabled = false;

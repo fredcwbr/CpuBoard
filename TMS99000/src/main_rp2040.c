@@ -11,6 +11,7 @@
 #include "ti990_mux.h"
 #include "ti990_rtc.h"
 #include "ti990_ds1307.h"
+#include "ti990_rgb.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -51,6 +52,7 @@ static bool rtc_timer_cb(struct repeating_timer *t) {
 int main(void) {
     stdio_init_all();
     stdio_set_translate_crlf(&stdio_usb, false);
+    ti990_rgb_init();
 
     /* Wait for USB CDC terminal connection so boot banner is always visible */
     while (!stdio_usb_connected()) {

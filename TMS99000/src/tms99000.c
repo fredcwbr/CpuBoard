@@ -1,4 +1,5 @@
 #include "tms99000.h"
+#include "ti990_rgb.h"
 #include <string.h>
 #ifdef PICO_ON_DEVICE
 #include <stdio.h>
@@ -140,6 +141,7 @@ static void context_switch(tms99000_cpu_t *cpu, uint16_t new_wp, uint16_t new_pc
 }
 
 static void trigger_mid_trap(tms99000_cpu_t *cpu, bool is_priv) {
+    ti990_rgb_set_red(true);
 #ifdef PICO_ON_DEVICE
     uint16_t op_at_pc = tms99000_read_word(cpu, (uint16_t)(cpu->pc - 2u));
     printf("\r\n[MID priv=%u PC=%04X OP=%04X WP=%04X ST=%04X]\r\n",

@@ -1,4 +1,5 @@
 #include "ti990_pager.h"
+#include "ti990_rgb.h"
 #include <string.h>
 #ifdef PICO_ON_DEVICE
 #include <stdio.h>
@@ -75,6 +76,7 @@ static uint8_t *pager_fetch_page(ti990_pager_t *p, uint16_t page, bool is_write)
     if (p->slots[victim].valid && p->slots[victim].dirty) {
         uint32_t ev_lba = p->base_lba512 + ((uint32_t)p->slots[victim].page_id << 2);
         if (p->write512) {
+            ti990_rgb_set_green(true);
             for (uint32_t s = 0u; s < 4u; s++) {
                 if (!p->write512(p->io_ctx, ev_lba + s, slot_mem + s * 512u) &&
                     !p->write512(p->io_ctx, ev_lba + s, slot_mem + s * 512u)) {
@@ -85,6 +87,7 @@ static uint8_t *pager_fetch_page(ti990_pager_t *p, uint16_t page, bool is_write)
 #endif
                 }
             }
+            ti990_rgb_set_green(false);
         }
         bm_set(p->written_bm, p->slots[victim].page_id);
         p->page_evictions++;
@@ -93,6 +96,7 @@ static uint8_t *pager_fetch_page(ti990_pager_t *p, uint16_t page, bool is_write)
     /* Load requested page from SD if ever written, else zero-on-demand */
     if (bm_test(p->written_bm, page) && p->read512) {
         uint32_t rd_lba = p->base_lba512 + ((uint32_t)page << 2);
+        ti990_rgb_set_green(true);
         for (uint32_t s = 0u; s < 4u; s++) {
             if (!p->read512(p->io_ctx, rd_lba + s, slot_mem + s * 512u) &&
                 !p->read512(p->io_ctx, rd_lba + s, slot_mem + s * 512u)) {
@@ -103,6 +107,7 @@ static uint8_t *pager_fetch_page(ti990_pager_t *p, uint16_t page, bool is_write)
 #endif
             }
         }
+        ti990_rgb_set_green(false);
     } else {
         memset(slot_mem, 0, TI990_PAGER_PAGE_SIZE);
     }

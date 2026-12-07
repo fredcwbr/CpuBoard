@@ -1,4 +1,5 @@
 #include "ti990_rtc.h"
+#include "ti990_rgb.h"
 
 void ti990_rtc_init(ti990_rtc_t *rtc) {
     rtc->enabled = false;
@@ -12,6 +13,9 @@ void ti990_rtc_enable(ti990_rtc_t *rtc, bool enable) {
 
 void ti990_rtc_tick(ti990_rtc_t *rtc, tms99000_cpu_t *cpu) {
     rtc->ticks++;
+    if ((rtc->ticks % 60u) == 0u) {
+        ti990_rgb_toggle_blue();
+    }
     if (rtc->enabled && cpu) {
         tms99000_set_irq(cpu, TI990_RTC_IRQ_LEVEL, true);
     }
