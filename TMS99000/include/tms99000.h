@@ -38,6 +38,7 @@ typedef uint8_t (*tms_cru_read_fn)(void *ctx, uint16_t bit_addr);
 typedef void    (*tms_cru_write_fn)(void *ctx, uint16_t bit_addr, uint8_t val);
 typedef void    (*tms_lmf_fn)(void *ctx, uint8_t map_file, uint16_t base_addr);
 typedef void    (*tms_ld_map_fn)(void *ctx, uint16_t map_addr, bool enable);
+typedef void    (*tms_ckon_fn)(void *ctx, bool on);
 
 typedef struct tms99000_cpu {
     /* Core on-chip registers */
@@ -63,6 +64,8 @@ typedef struct tms99000_cpu {
     tms_mem_write_fn mem_write;
     tms_lmf_fn       lmf_cb;
     tms_ld_map_fn    ld_map_cb;
+    tms_ckon_fn      ckon_cb;
+    void            *ckon_ctx;
     void            *mem_ctx;
 
     /* One-instruction LDS / LDD map override state */

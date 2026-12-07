@@ -49,6 +49,16 @@ static bool rtc_timer_cb(struct repeating_timer *t) {
     return true;
 }
 
+static void rtc_ckon_cb(void *ctx, bool on) {
+    ti990_rtc_t *r = (ti990_rtc_t *)ctx;
+    if (on) {
+        ti990_rtc_enable(r, true);
+    } else {
+        /* On TI-990/10, DX10 executes CKOF at 56B6 to acknowledge/clear the pending RTC tick */
+        r->tick_pending = false;
+    }
+}
+
 int main(void) {
     stdio_init_all();
     stdio_set_translate_crlf(&stdio_usb, false);
@@ -152,6 +162,8 @@ int main(void) {
     /* Initialize & enable 120 Hz Line-Frequency RTC (Level 5 IRQ; CPU IM masks it until OS lowers IM >= 5) */
     ti990_rtc_init(&rtc);
     ti990_rtc_enable(&rtc, true);
+    cpu.ckon_cb = rtc_ckon_cb;
+    cpu.ckon_ctx = &rtc;
     add_repeating_timer_us(-8333, rtc_timer_cb, NULL, &rtc_timer);
 
     /* Probe HW-111 (DS1307 I2C RTC on I2C1 GP26=SDA, GP27=SCL) */

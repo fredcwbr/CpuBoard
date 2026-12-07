@@ -245,7 +245,10 @@ static bool exec_opcode(tms99000_cpu_t *cpu, uint16_t op, uint8_t depth);
 
 bool tms99000_step(tms99000_cpu_t *cpu) {
     if (cpu->halted) return false;
-    if (service_interrupts(cpu)) return true;
+    /* TI-990/10A & TMS99000: interrupts are inhibited between LDS/LDD and the next instruction */
+    if (!cpu->lds_active && !cpu->ldd_active) {
+        if (service_interrupts(cpu)) return true;
+    }
     if (cpu->idle) return false;
 
     cpu->priv_violation = false;
@@ -789,7 +792,13 @@ static bool exec_opcode(tms99000_cpu_t *cpu, uint16_t op, uint8_t depth) {
             return true;
         }
         case 0xDu: /* CKON (Privileged) */
+            if (!check_priv(cpu)) return true;
+            if (cpu->ckon_cb) cpu->ckon_cb(cpu->ckon_ctx, true);
+            return true;
         case 0xEu: /* CKOF (Privileged) */
+            if (!check_priv(cpu)) return true;
+            if (cpu->ckon_cb) cpu->ckon_cb(cpu->ckon_ctx, false);
+            return true;
         case 0xFu: /* LREX (Privileged) */
             if (!check_priv(cpu)) return true;
             return true;

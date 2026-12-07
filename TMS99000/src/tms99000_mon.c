@@ -396,9 +396,12 @@ void tms99000_mon_run(tms99000_cpu_t *cpu) {
                     ti990_mux_reset(mon_mux);
                 }
                 if (mon_rtc) {
+                    mon_rtc->enabled = true;
                     mon_rtc->tick_pending = false;
                     mon_rtc->ticks = 0u;
+                    mon_rtc->last_irq_instr = 0u;
                 }
+                ti990_rgb_set_red(false);
                 if (mon_ds10) {
                     memset(mon_ds10->regs, 0, sizeof(mon_ds10->regs));
                     memset(mon_ds10->cache, 0, sizeof(mon_ds10->cache));
