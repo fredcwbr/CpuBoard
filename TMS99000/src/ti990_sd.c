@@ -119,6 +119,12 @@ bool ti990_sd_init(ti990_sd_t *sd) {
     return true;
 }
 
+uint32_t ti990_sd_set_baud_mhz(uint32_t mhz) {
+    if (mhz < 1u) mhz = 1u;
+    if (mhz > 25u) mhz = 25u;
+    return spi_set_baudrate(SD_SPI, mhz * 1000000u);
+}
+
 static uint16_t sd_crc16_ccitt(const uint8_t *data, size_t len) {
     uint16_t crc = 0x0000u;
     for (size_t i = 0; i < len; i++) {

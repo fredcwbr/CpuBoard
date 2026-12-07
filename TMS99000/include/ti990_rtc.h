@@ -10,12 +10,13 @@
  */
 
 #define TI990_RTC_IRQ_LEVEL  5u
-#define TI990_RTC_MIN_INSTRS 2000u  /* Min CPU instructions between RTC IRQs (prevents SD-stall flooding) */
+#define TI990_RTC_MIN_INSTRS 4000u  /* Min CPU instructions between RTC IRQs (prevents SD-stall flooding) */
 
 typedef struct ti990_rtc {
     bool          enabled;
     volatile bool tick_pending;
     uint32_t      ticks;
+    uint32_t      min_instrs;
     uint64_t      last_irq_instr;
 } ti990_rtc_t;
 

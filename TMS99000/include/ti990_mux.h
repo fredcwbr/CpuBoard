@@ -26,6 +26,7 @@
 #define TI990_MUX_RX_BUF_SIZE  64u
 #define TI990_MUX_ESC          0x1Du
 #define TI990_PANEL_CRU_BASE   0x0FF0u  /* Front Panel CRU R12 = 0x1FE0 */
+#define TI990_LP01_CRU_BASE    0x00C0u  /* LP01 Line Printer CRU R12 = 0x0180 (bridged to Ch 2) */
 
 typedef void (*ti990_mux_raw_tx_fn)(void *ctx, uint8_t byte);
 typedef int  (*ti990_mux_raw_rx_fn)(void *ctx); /* Returns 0..255 or -1 */
@@ -56,6 +57,7 @@ typedef struct ti990_mux {
     uint8_t             v911_screen[1920];
     bool                v911_kb_ready;
     bool                v911_stcr_seq;  /* Distinguishes STCR R10,7 (bit 3) from TB 3 (bit 7) */
+    uint8_t             lp01_char;      /* LP01 Line Printer output latch (Ch 2) */
     uint8_t             tx_active_ch;
     uint8_t             rx_active_ch;
     bool                rx_in_esc;

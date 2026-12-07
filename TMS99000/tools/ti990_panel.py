@@ -20,24 +20,30 @@ from tkinter import scrolledtext
 
 
 class TI990FrontPanel:
-    def __init__(self, root: tk.Tk, port: str, retry_sec: float = 5.0):
+    def __init__(self, root: tk.Tk, port: str, lp_port: str = "/tmp/ti990_tty2", retry_sec: float = 5.0):
         self.root = root
         self.root.title("TI-990/10A (TMS99000) Front Panel — RP2040")
         self.root.configure(bg="#1c1e22")
         self.port = port
+        self.lp_port = lp_port
         self.retry_sec = retry_sec
         self.fd = None
         self.next_retry = 0.0
+        self.lp_fd = None
+        self.lp_next_retry = 0.0
 
         self.pc_val = 0
         self.wp_val = 0
         self.st_val = 0
         self.sw_vars = [tk.IntVar(value=0) for _ in range(16)]
+        self.sd_mhz_var = tk.StringVar(value="4")
+        self.rtc_floor_var = tk.StringVar(value="4000")
         self.cmd_fifo_path = "/tmp/ti990_panel.cmd"
         self.cmd_fd = None
 
         self._build_ui()
         self._open_port()
+        self._open_lp_port()
         self._open_cmd_fifo()
         self.root.after(50, self._poll_serial)
 
@@ -133,20 +139,76 @@ class TI990FrontPanel:
             ("MMU", lambda: self._send("mmu\r"), "#335566"),
             ("DEMO", lambda: self._send("demo\r"), "#446633"),
             ("CLEAR LOG", lambda: self.console.delete("1.0", tk.END), "#554433"),
+            ("CLEAR LP01", lambda: self.lp_console.delete("1.0", tk.END), "#335544"),
         ]
         for idx, (label, cmd, color) in enumerate(buttons):
             tk.Button(
                 btn_frame, text=label, command=cmd, width=10,
                 bg=color, fg="#ffffff", activebackground="#555555",
                 font=("Monospace", 9, "bold")
-            ).grid(row=idx // 5, column=idx % 5, padx=4, pady=3)
+            ).grid(row=idx // 6, column=idx % 6, padx=4, pady=3)
 
-        # Console Output
+        # Runtime Tuning Bar (SD SPI MHz & RTC Pacing Floor)
+        tune_frame = tk.Frame(self.root, bg="#1c1e22")
+        tune_frame.pack(padx=10, pady=(2, 4), fill="x")
+
+        tk.Label(
+            tune_frame, text="SD SPI (MHz):", fg="#cccccc", bg="#1c1e22",
+            font=("Monospace", 9, "bold")
+        ).pack(side="left", padx=(0, 4))
+        sd_menu = tk.OptionMenu(tune_frame, self.sd_mhz_var, "4", "8", "12")
+        sd_menu.config(bg="#2a2d34", fg="#66ff99", highlightthickness=0, font=("Monospace", 9, "bold"), width=3)
+        sd_menu.pack(side="left", padx=(0, 4))
+        tk.Button(
+            tune_frame, text="Set SD",
+            command=lambda: self._send(f"sd {self.sd_mhz_var.get()}\r"),
+            bg="#335577", fg="#ffffff", font=("Monospace", 9, "bold")
+        ).pack(side="left", padx=(0, 14))
+
+        tk.Label(
+            tune_frame, text="RTC Floor (instrs):", fg="#cccccc", bg="#1c1e22",
+            font=("Monospace", 9, "bold")
+        ).pack(side="left", padx=(0, 4))
+        rtc_menu = tk.OptionMenu(
+            tune_frame, self.rtc_floor_var,
+            "0", "2000", "4000", "6000", "8000", "10000", "12000"
+        )
+        rtc_menu.config(bg="#2a2d34", fg="#ffcc66", highlightthickness=0, font=("Monospace", 9, "bold"), width=5)
+        rtc_menu.pack(side="left", padx=(0, 4))
+        tk.Button(
+            tune_frame, text="Set RTC",
+            command=lambda: self._send(f"rtc {self.rtc_floor_var.get()}\r"),
+            bg="#665522", fg="#ffffff", font=("Monospace", 9, "bold")
+        ).pack(side="left", padx=(0, 14))
+
+        tk.Button(
+            tune_frame, text="Apply & Boot DS10",
+            command=self._apply_and_boot,
+            bg="#007766", fg="#ffffff", font=("Monospace", 9, "bold")
+        ).pack(side="left")
+
+        # Stacked Panes: Monitor Console (top) + 135-col LP01 Line Printer (bottom)
+        con_lf = tk.LabelFrame(
+            self.root, text="Monitor Console (Ch 0)",
+            fg="#cccccc", bg="#1c1e22", font=("Monospace", 9, "bold")
+        )
+        con_lf.pack(padx=10, pady=(4, 2), fill="both", expand=True)
         self.console = scrolledtext.ScrolledText(
-            self.root, height=14, width=76, bg="#0c0e10", fg="#d8e2dc",
+            con_lf, height=10, width=100, bg="#0c0e10", fg="#d8e2dc",
             insertbackground="#ffffff", font=("Monospace", 9)
         )
-        self.console.pack(padx=10, pady=(4, 4), fill="both", expand=True)
+        self.console.pack(fill="both", expand=True, padx=2, pady=2)
+
+        lp_lf = tk.LabelFrame(
+            self.root, text="LP01 Line Printer (Ch 2 — 135 cols)",
+            fg="#99ddaa", bg="#1c1e22", font=("Monospace", 9, "bold")
+        )
+        lp_lf.pack(padx=10, pady=(2, 4), fill="both", expand=True)
+        self.lp_console = scrolledtext.ScrolledText(
+            lp_lf, height=12, width=135, bg="#0e1510", fg="#b8e6b8",
+            insertbackground="#b8e6b8", font=("Monospace", 8), wrap="none"
+        )
+        self.lp_console.pack(fill="both", expand=True, padx=2, pady=2)
 
         # Bottom Mux Status Bar
         self.status_lbl = tk.Label(
@@ -261,8 +323,64 @@ class TI990FrontPanel:
         except BlockingIOError:
             pass
 
+    def _apply_and_boot(self):
+        self._send_raw(b"\x03")
+        self.root.after(150, lambda: self._send(f"sd {self.sd_mhz_var.get()}\r"))
+        self.root.after(250, lambda: self._send(f"rtc {self.rtc_floor_var.get()}\r"))
+        self.root.after(350, lambda: self._send("boot 0\r"))
+
+    def _open_lp_port(self):
+        if not self.lp_port:
+            return
+        try:
+            fd = os.open(self.lp_port, os.O_RDONLY | os.O_NOCTTY | os.O_NONBLOCK)
+            attrs = termios.tcgetattr(fd)
+            attrs[0] = 0
+            attrs[1] = 0
+            attrs[3] = 0
+            termios.tcsetattr(fd, termios.TCSANOW, attrs)
+            self.lp_fd = fd
+        except OSError:
+            self.lp_fd = None
+            self.lp_next_retry = time.monotonic() + self.retry_sec
+
+    def _poll_lp(self):
+        if self.lp_fd is None:
+            if self.lp_port and time.monotonic() >= self.lp_next_retry:
+                self._open_lp_port()
+            return
+        try:
+            r, _, _ = select.select([self.lp_fd], [], [], 0)
+        except OSError:
+            try:
+                os.close(self.lp_fd)
+            except OSError:
+                pass
+            self.lp_fd = None
+            self.lp_next_retry = time.monotonic() + self.retry_sec
+            return
+        if r:
+            try:
+                data = os.read(self.lp_fd, 1024)
+            except OSError as e:
+                if e.errno in (errno.EAGAIN, errno.EWOULDBLOCK):
+                    return
+                data = b""
+            if data == b"":
+                try:
+                    os.close(self.lp_fd)
+                except OSError:
+                    pass
+                self.lp_fd = None
+                self.lp_next_retry = time.monotonic() + self.retry_sec
+            elif data:
+                txt = data.decode("utf-8", errors="replace").replace("\r", "").replace("\f", "\n--- PAGE BREAK ---\n")
+                self.lp_console.insert(tk.END, txt)
+                self.lp_console.see(tk.END)
+
     def _poll_serial(self):
         self._poll_cmd_fifo()
+        self._poll_lp()
         if self.fd is None:
             if time.monotonic() >= self.next_retry:
                 self._open_port()
@@ -336,10 +454,11 @@ class TI990FrontPanel:
 def main():
     ap = argparse.ArgumentParser(description="TI-990/10A Remote Front Panel GUI (Tk/Tcl)")
     ap.add_argument("--port", default="/tmp/ti990_tty0", help="PTY path from ti990_mux.py")
+    ap.add_argument("--lp-port", default="/tmp/ti990_tty2", help="LP01 Line Printer PTY path (default /tmp/ti990_tty2)")
     ap.add_argument("--retry", type=float, default=5.0, help="Reconnect interval in seconds (default 5)")
     args = ap.parse_args()
     root = tk.Tk()
-    TI990FrontPanel(root, args.port, retry_sec=args.retry)
+    TI990FrontPanel(root, args.port, lp_port=args.lp_port, retry_sec=args.retry)
     root.mainloop()
 
 

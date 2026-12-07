@@ -35,6 +35,7 @@ typedef struct ti990_sd {
 } ti990_sd_t;
 
 bool ti990_sd_init(ti990_sd_t *sd);
+uint32_t ti990_sd_set_baud_mhz(uint32_t mhz);
 bool ti990_sd_read_block512(const ti990_sd_t *sd, uint32_t block, uint8_t buf[512]);
 bool ti990_sd_write_block512(const ti990_sd_t *sd, uint32_t block, const uint8_t buf[512]);
 

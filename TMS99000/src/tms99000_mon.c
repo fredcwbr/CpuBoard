@@ -6,6 +6,7 @@
 #include <string.h>
 #ifdef PICO_ON_DEVICE
 #include "pico/stdlib.h"
+#include "ti990_sd.h"
 #endif
 
 static ti990_ds10_t  *mon_ds10  = NULL;
@@ -276,6 +277,31 @@ void tms99000_mon_run(tms99000_cpu_t *cpu) {
             tms99000_mon_print_regs(cpu);
         } else if (strcmp(cmd, "mmu") == 0) {
             print_mmu_state(cpu);
+        } else if (strcmp(cmd, "sd") == 0) {
+            unsigned mhz = 0u;
+            if (sscanf(line, "%*s %u", &mhz) == 1 && mhz >= 1u) {
+#ifdef PICO_ON_DEVICE
+                uint32_t actual = ti990_sd_set_baud_mhz(mhz);
+                printf("SD SPI0 baudrate set to %lu Hz (%u MHz requested)\r\n",
+                       (unsigned long)actual, mhz);
+#else
+                printf("SD SPI0 baudrate=%u MHz (host mode)\r\n", mhz);
+#endif
+            } else {
+                printf("Usage: sd <4|8|12>  (MHz)\r\n");
+            }
+        } else if (strcmp(cmd, "rtc") == 0) {
+            unsigned floor_val = 0u;
+            if (mon_rtc && sscanf(line, "%*s %u", &floor_val) == 1) {
+                mon_rtc->min_instrs = floor_val;
+                printf("RTC pacing floor set to %lu instrs/IRQ\r\n",
+                       (unsigned long)mon_rtc->min_instrs);
+            } else if (mon_rtc) {
+                printf("RTC pacing floor = %lu instrs/IRQ  (usage: rtc <instrs>)\r\n",
+                       (unsigned long)mon_rtc->min_instrs);
+            } else {
+                printf("RTC: not attached\r\n");
+            }
         } else if (strcmp(cmd, "e") == 0 && n >= 2) {
             unsigned cnt = (n >= 3) ? a2 : 8u;
             for (unsigned i = 0; i < cnt; i++) {

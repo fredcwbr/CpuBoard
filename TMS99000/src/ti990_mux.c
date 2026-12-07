@@ -173,6 +173,11 @@ uint8_t ti990_mux_cru_read(void *ctx, uint16_t bit_addr) {
         }
         return 0u;
     }
+    /* LP01 Line Printer (CRU 0x0180 -> bit_addr 0x00C0..0x00CF, bridged to Ch 2 /tmp/ti990_tty2) */
+    if (bit_addr >= TI990_LP01_CRU_BASE && bit_addr < TI990_LP01_CRU_BASE + 16u) {
+        uint16_t off = (uint16_t)(bit_addr - TI990_LP01_CRU_BASE);
+        return (off == 0u || off == 15u) ? 1u : 0u;
+    }
     for (uint8_t i = 0; i < TI990_MUX_CHANNELS; i++) {
         uint16_t base = m->ch[i].uart.cru_bit_base;
         if (bit_addr >= base && bit_addr < base + 0x20u) {
@@ -248,6 +253,21 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
         } else if (off <= 10u) {
             if (val) m->v911_cursor |= (uint16_t)(1u << off);
             else     m->v911_cursor &= (uint16_t)~(1u << off);
+        }
+        return;
+    }
+    /* LP01 Line Printer (CRU 0x0180 -> bit_addr 0x00C0..0x00CF, bridged to Ch 2 /tmp/ti990_tty2) */
+    if (bit_addr >= TI990_LP01_CRU_BASE && bit_addr < TI990_LP01_CRU_BASE + 16u) {
+        uint16_t off = (uint16_t)(bit_addr - TI990_LP01_CRU_BASE);
+        if (off < 8u) {
+            if (val) m->lp01_char |= (uint8_t)(1u << off);
+            else     m->lp01_char &= (uint8_t)~(1u << off);
+            if (off == 7u) {
+                uint8_t ch = (uint8_t)(m->lp01_char & 0x7Fu);
+                if (ch == '\r' || ch == '\n' || ch == '\f' || (ch >= 0x20u && ch <= 0x7Eu)) {
+                    mux_chan_tx(&m->ch[2], ch);
+                }
+            }
         }
         return;
     }
