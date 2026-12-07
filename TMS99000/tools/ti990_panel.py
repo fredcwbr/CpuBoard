@@ -8,22 +8,26 @@ Usage:
 """
 
 import argparse
+import errno
 import os
 import re
 import select
 import sys
 import termios
+import time
 import tkinter as tk
 from tkinter import scrolledtext
 
 
 class TI990FrontPanel:
-    def __init__(self, root: tk.Tk, port: str):
+    def __init__(self, root: tk.Tk, port: str, retry_sec: float = 5.0):
         self.root = root
         self.root.title("TI-990/10A (TMS99000) Front Panel — RP2040")
         self.root.configure(bg="#1c1e22")
         self.port = port
+        self.retry_sec = retry_sec
         self.fd = None
+        self.next_retry = 0.0
 
         self.pc_val = 0
         self.wp_val = 0
@@ -106,7 +110,15 @@ class TI990FrontPanel:
             self.root, height=14, width=76, bg="#0c0e10", fg="#d8e2dc",
             insertbackground="#ffffff", font=("Monospace", 9)
         )
-        self.console.pack(padx=10, pady=(4, 10), fill="both", expand=True)
+        self.console.pack(padx=10, pady=(4, 4), fill="both", expand=True)
+
+        # Bottom Mux Status Bar
+        self.status_lbl = tk.Label(
+            self.root, text=f"MUX: CONNECTING ({self.port})...",
+            fg="#ffcc44", bg="#111316", anchor="w", padx=8, pady=3,
+            font=("Monospace", 9, "bold")
+        )
+        self.status_lbl.pack(fill="x", side="bottom")
 
     def _make_led_row(self, parent, name: str, row: int):
         tk.Label(
@@ -135,15 +147,37 @@ class TI990FrontPanel:
         self.sw_lbl.config(text=f"SW = {v:04X}")
         self._send(f"sw {v:04X}\r")
 
+    def _set_status(self, text: str, color: str):
+        self.status_lbl.config(text=text, fg=color)
+
+    def _close_port(self, reason: str):
+        if self.fd is not None:
+            try:
+                os.close(self.fd)
+            except OSError:
+                pass
+            self.fd = None
+        self.next_retry = time.monotonic() + self.retry_sec
+        self._set_status(
+            f"MUX: {reason} ({self.port}) — retrying in {int(self.retry_sec)}s...",
+            "#ff6666",
+        )
+
     def _open_port(self):
         try:
             self.fd = os.open(self.port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
             attrs = termios.tcgetattr(self.fd)
             attrs[3] &= ~(termios.ECHO | termios.ICANON)
             termios.tcsetattr(self.fd, termios.TCSANOW, attrs)
+            self._set_status(f"MUX: CONNECTED ({self.port})", "#66ff99")
             self._log(f"[Connected to {self.port}]\n")
-        except OSError as e:
-            self._log(f"[Failed to open {self.port}: {e}]\n")
+        except OSError:
+            self.fd = None
+            self.next_retry = time.monotonic() + self.retry_sec
+            self._set_status(
+                f"MUX: OFFLINE ({self.port}) — retrying in {int(self.retry_sec)}s...",
+                "#ffcc44",
+            )
 
     def _send_raw(self, data: bytes):
         if self.fd is not None:
@@ -151,6 +185,7 @@ class TI990FrontPanel:
                 os.write(self.fd, data)
             except OSError as e:
                 self._log(f"[Write error: {e}]\n")
+                self._close_port("DISCONNECTED")
 
     def _send(self, text: str):
         self._send_raw(text.encode("ascii"))
@@ -192,49 +227,64 @@ class TI990FrontPanel:
 
     def _poll_serial(self):
         self._poll_cmd_fifo()
-        if self.fd is not None:
+        if self.fd is None:
+            if time.monotonic() >= self.next_retry:
+                self._open_port()
+            self.root.after(50, self._poll_serial)
+            return
+        try:
             r, _, _ = select.select([self.fd], [], [], 0)
-            if r:
-                try:
-                    data = os.read(self.fd, 1024)
-                    if data:
-                        txt = data.decode("utf-8", errors="replace").replace("\r", "")
-                        # Extract live LED telemetry frames (\x1ePPPPWWWWSSSS\x1f) without spamming log
-                        for tm in re.finditer(r"\x1e([0-9A-F]{4})([0-9A-F]{4})([0-9A-F]{4})\x1f", txt):
-                            self.pc_val = int(tm.group(1), 16)
-                            self.wp_val = int(tm.group(2), 16)
-                            self.st_val = int(tm.group(3), 16)
-                            self._set_led_bank(self.pc_leds, self.pc_val)
-                            self._set_led_bank(self.wp_leds, self.wp_val)
-                            self._set_led_bank(self.st_leds, self.st_val)
-                            self.reg_lbl.config(
-                                text=f"PC={self.pc_val:04X}   WP={self.wp_val:04X}   ST={self.st_val:04X}"
-                            )
-                        clean = re.sub(r"\x1e[0-9A-F]{0,12}\x1f?", "", txt)
-                        if clean:
-                            self._log(clean)
-                            m = re.search(r"PC=([0-9A-F]{4})\s+WP=([0-9A-F]{4})\s+ST=([0-9A-F]{4})", clean)
-                            if m:
-                                self.pc_val = int(m.group(1), 16)
-                                self.wp_val = int(m.group(2), 16)
-                                self.st_val = int(m.group(3), 16)
-                                self._set_led_bank(self.pc_leds, self.pc_val)
-                                self._set_led_bank(self.wp_leds, self.wp_val)
-                                self._set_led_bank(self.st_leds, self.st_val)
-                                self.reg_lbl.config(
-                                    text=f"PC={self.pc_val:04X}   WP={self.wp_val:04X}   ST={self.st_val:04X}"
-                                )
-                except BlockingIOError:
-                    pass
+        except OSError:
+            self._close_port("DISCONNECTED")
+            self.root.after(50, self._poll_serial)
+            return
+        if r:
+            try:
+                data = os.read(self.fd, 1024)
+            except OSError as e:
+                if e.errno in (errno.EAGAIN, errno.EWOULDBLOCK):
+                    data = None
+                else:
+                    data = b""
+            if data == b"":
+                self._close_port("DISCONNECTED")
+            elif data:
+                txt = data.decode("utf-8", errors="replace").replace("\r", "")
+                # Extract live LED telemetry frames (\x1ePPPPWWWWSSSS\x1f) without spamming log
+                for tm in re.finditer(r"\x1e([0-9A-F]{4})([0-9A-F]{4})([0-9A-F]{4})\x1f", txt):
+                    self.pc_val = int(tm.group(1), 16)
+                    self.wp_val = int(tm.group(2), 16)
+                    self.st_val = int(tm.group(3), 16)
+                    self._set_led_bank(self.pc_leds, self.pc_val)
+                    self._set_led_bank(self.wp_leds, self.wp_val)
+                    self._set_led_bank(self.st_leds, self.st_val)
+                    self.reg_lbl.config(
+                        text=f"PC={self.pc_val:04X}   WP={self.wp_val:04X}   ST={self.st_val:04X}"
+                    )
+                clean = re.sub(r"\x1e[0-9A-F]{0,12}\x1f?", "", txt)
+                if clean:
+                    self._log(clean)
+                    m = re.search(r"PC=([0-9A-F]{4})\s+WP=([0-9A-F]{4})\s+ST=([0-9A-F]{4})", clean)
+                    if m:
+                        self.pc_val = int(m.group(1), 16)
+                        self.wp_val = int(m.group(2), 16)
+                        self.st_val = int(m.group(3), 16)
+                        self._set_led_bank(self.pc_leds, self.pc_val)
+                        self._set_led_bank(self.wp_leds, self.wp_val)
+                        self._set_led_bank(self.st_leds, self.st_val)
+                        self.reg_lbl.config(
+                            text=f"PC={self.pc_val:04X}   WP={self.wp_val:04X}   ST={self.st_val:04X}"
+                        )
         self.root.after(50, self._poll_serial)
 
 
 def main():
     ap = argparse.ArgumentParser(description="TI-990/10A Remote Front Panel GUI (Tk/Tcl)")
     ap.add_argument("--port", default="/tmp/ti990_tty0", help="PTY path from ti990_mux.py")
+    ap.add_argument("--retry", type=float, default=5.0, help="Reconnect interval in seconds (default 5)")
     args = ap.parse_args()
     root = tk.Tk()
-    TI990FrontPanel(root, args.port)
+    TI990FrontPanel(root, args.port, retry_sec=args.retry)
     root.mainloop()
 
 
