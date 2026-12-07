@@ -204,12 +204,18 @@ VT102_TO_TI911 = {
     b"\x1b[17~": b"\x86",  # F6
     b"\x1b[18~": b"\x87",  # F7
     b"\x1b[19~": b"\x88",  # F8
-    b"\x1b[20~": b"\x9b",  # F9  -> TI-911 CMD (per sim990/sim911.c)
-    b"\x1b[21~": b"\x9c",  # F10 -> TI-911 GOLD
-    b"\x1b[23~": b"\x80",  # F11 -> TI-911 ERASE FIELD
-    b"\x1b[24~": b"\x81",  # F12 -> TI-911 ERASE INPUT
-    b"\x07":     b"\x9c",  # Ctrl-G -> TI-911 GOLD (X11/XFCE-safe alternative to F10)
-    b"\x0b":     b"\x9b",  # Ctrl-K -> TI-911 CMD  (X11/XFCE-safe alternative to F9)
+    b"\x1b[20~":   b"\x9b",  # F9  -> TI-911 CMD (per sim990/sim911.c)
+    b"\x1b[21~":   b"\x9c",  # F10 -> TI-911 GOLD
+    b"\x1b[23~":   b"\x80",  # F11 -> TI-911 ERASE FIELD
+    b"\x1b[24~":   b"\x81",  # F12 -> TI-911 ERASE INPUT
+    b"\x1b[20;2~": b"\x9b",  # Shift+F9  -> CMD (LXDE-safe)
+    b"\x1b[21;2~": b"\x9c",  # Shift+F10 -> GOLD (LXDE-safe)
+    b"\x1b[23;2~": b"\x80",  # Shift+F11 -> ERASE FIELD (LXDE-safe)
+    b"\x1b[24;2~": b"\x81",  # Shift+F12 -> ERASE INPUT (LXDE-safe)
+    b"\x07":       b"\x9c",  # Ctrl-G -> TI-911 GOLD
+    b"\x0b":       b"\x9b",  # Ctrl-K -> TI-911 CMD
+    b"\x05":       b"\x80",  # Ctrl-E -> TI-911 ERASE FIELD
+    b"\x15":       b"\x81",  # Ctrl-U -> TI-911 ERASE INPUT
 }
 
 
@@ -219,7 +225,7 @@ def translate_vt102_to_ti911(data: bytes) -> bytes:
     n = len(data)
     while i < n:
         matched = False
-        if data[i] in (0x1B, 0x07, 0x0B):
+        if data[i] in (0x1B, 0x07, 0x0B, 0x05, 0x15):
             for seq, repl in VT102_TO_TI911.items():
                 if data.startswith(seq, i):
                     out.extend(repl)

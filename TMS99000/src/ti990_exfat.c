@@ -146,6 +146,7 @@ bool ti990_exfat_find_contiguous(const ti990_exfat_t *fs, const char *filename,
     ti990_exfat_file_t f;
     memset(&f, 0, sizeof(f));
     if (!find_root_file(fs, filename, &f)) return false;
+    if (!f.no_fat_chain) return false; /* Require truly contiguous exFAT allocation */
     if (out_start_lba512) *out_start_lba512 = cluster_to_lba(fs, f.first_cluster);
     if (out_size) *out_size = f.data_length;
     return true;

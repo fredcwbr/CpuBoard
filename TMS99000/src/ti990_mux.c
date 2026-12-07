@@ -83,8 +83,22 @@ void ti990_mux_reset(ti990_mux_t *mux) {
     if (!mux) return;
     mux->panel_leds = 0u;
     mux->panel_ready = true;
+    mux->v911_wrdsel = false;
+    mux->v911_wrdsel_prev = false;
+    mux->v911_cursor = 0u;
     mux->v911_last_cursor = 0xFFFFu;
+    mux->v911_kb_ready = false;
     memset(mux->v911_screen, ' ', sizeof(mux->v911_screen));
+    /* Clear host VDT framebuffer & terminal on Channel 1, then return to Channel 0 */
+    static const char cls[] = "\x1b[2J\x1b[H";
+    for (unsigned i = 0; i < sizeof(cls) - 1u; i++) {
+        mux_chan_tx(&mux->ch[1], (uint8_t)cls[i]);
+    }
+    if (mux->raw_tx && mux->tx_active_ch != 0u) {
+        mux->raw_tx(mux->raw_ctx, TI990_MUX_ESC);
+        mux->raw_tx(mux->raw_ctx, '0');
+        mux->tx_active_ch = 0u;
+    }
 }
 
 void ti990_mux_set_mmu(ti990_mux_t *mux, ti990_mmu_t *mmu) {
@@ -146,7 +160,7 @@ uint8_t ti990_mux_cru_read(void *ctx, uint16_t bit_addr) {
             }
             if (off < 15u) return (uint8_t)((m->v911_inchar >> (off - 8u)) & 1u);
         } else {
-            if (off < 10u) return (uint8_t)((m->v911_cursor >> off) & 1u); /* 10-bit cursor (12-line TI-911) */
+            if (off <= 10u) return (uint8_t)((m->v911_cursor >> off) & 1u); /* 11-bit cursor (24-line TI-911) */
             if (off == 11u) return (m->v911_inchar & 0x80u) ? 1u : 0u;     /* TB 3: key bit 7 (GOLD/CMD) */
             if (off == 13u) return m->v911_wrdsel_prev ? 1u : 0u;          /* TB 5: previous wrdsel state */
             return 0u; /* TB 6 (off 14): no keyboard error/overrun */
