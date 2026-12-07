@@ -151,13 +151,13 @@ static void trigger_mid_trap(tms99000_cpu_t *cpu, bool is_priv) {
 #endif
     cpu->mid_trap = true;
     cpu->priv_violation = is_priv;
+    /* Enter supervisor mode & Map File 0 BEFORE fetching MID vector (0x0008) */
+    uint16_t old_st = cpu->st;
+    cpu->st &= (uint16_t)~(TMS_ST_PRV | TMS_ST_MF);
     uint16_t new_wp = tms99000_read_word(cpu, TMS_VEC_MID);
     uint16_t new_pc = tms99000_read_word(cpu, (uint16_t)(TMS_VEC_MID + 2u));
-    /* Enter supervisor mode (clear ST_PRV) on trap */
-    uint16_t old_st = cpu->st;
     context_switch(cpu, new_wp, new_pc);
     tms99000_write_reg(cpu, 15u, old_st);
-    cpu->st &= (uint16_t)~TMS_ST_PRV;
 }
 
 static bool check_priv(tms99000_cpu_t *cpu) {

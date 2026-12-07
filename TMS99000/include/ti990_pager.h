@@ -41,6 +41,7 @@ typedef struct ti990_pager {
     uint32_t                 total_size;       /* Active paged RAM size (512 KB / 1 MB / 2 MB) */
     ti990_pager_slot_t       slots[TI990_PAGER_SLOTS];
     uint32_t                 written_bm[32];   /* 1024-bit bitmap: page ever written to SD */
+    uint32_t                 page_crc[512];    /* 32-bit FNV-1a hash per 2KB page (up to 1 MB) */
     uint32_t                 tick;
     uint16_t                 last_page;
     uint8_t                 *last_ptr;
