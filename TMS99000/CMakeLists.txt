@@ -36,6 +36,11 @@ target_include_directories(tms99000_rp2040 PRIVATE
 )
 
 target_compile_options(tms99000_rp2040 PRIVATE -Wall -Wextra)
+target_compile_definitions(tms99000_rp2040 PRIVATE
+    CFG_TUD_CDC_TX_BUFSIZE=512
+    CFG_TUD_CDC_RX_BUFSIZE=256
+    PICO_STDIO_USB_STDOUT_TIMEOUT_US=500000
+)
 
 target_link_libraries(tms99000_rp2040 pico_stdlib hardware_spi hardware_i2c)
 
