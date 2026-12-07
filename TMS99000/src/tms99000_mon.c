@@ -299,6 +299,7 @@ void tms99000_mon_run(tms99000_cpu_t *cpu) {
                 if (mon_mux) ti990_mux_reset(mon_mux);
                 /* Warm-reset MMU, Pager, VDT, and RTC before loading Stage-1 */
                 if (mon_mux && mon_mux->mmu) {
+                    memset(mon_mux->mmu->maps, 0, sizeof(mon_mux->mmu->maps));
                     mon_mux->mmu->map_enabled = false;
                     mon_mux->mmu->override_active = false;
                     mon_mux->mmu->tiline_timeout = false;

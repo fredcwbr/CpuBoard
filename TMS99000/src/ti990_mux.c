@@ -140,13 +140,15 @@ uint8_t ti990_mux_cru_read(void *ctx, uint16_t bit_addr) {
         if (!m->v911_wrdsel) {
             if (off < 8u) {
                 uint8_t sc = (m->v911_cursor < 1920u) ? m->v911_screen[m->v911_cursor] : (uint8_t)' ';
-                return (uint8_t)((sc >> off) & 1u);
+                uint8_t bit = (uint8_t)((sc >> off) & 1u);
+                if (off == 6u) m->v911_cursor = (uint16_t)((m->v911_cursor + 1u) % 1920u);
+                return bit;
             }
             if (off < 15u) return (uint8_t)((m->v911_inchar >> (off - 8u)) & 1u);
         } else {
-            if (off < 8u) return (uint8_t)((m->v911_cursor >> off) & 1u);
-            if (off == 11u) return (m->v911_inchar & 0x80u) ? 1u : 0u; /* TB 3: key bit 7 (GOLD/CMD) */
-            if (off == 13u) return m->v911_wrdsel_prev ? 1u : 0u;      /* TB 5: previous wrdsel state */
+            if (off < 10u) return (uint8_t)((m->v911_cursor >> off) & 1u); /* 10-bit cursor (12-line TI-911) */
+            if (off == 11u) return (m->v911_inchar & 0x80u) ? 1u : 0u;     /* TB 3: key bit 7 (GOLD/CMD) */
+            if (off == 13u) return m->v911_wrdsel_prev ? 1u : 0u;          /* TB 5: previous wrdsel state */
             return 0u; /* TB 6 (off 14): no keyboard error/overrun */
         }
         return 0u;
