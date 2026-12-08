@@ -43,10 +43,10 @@ uint8_t tms99000_uart_cru_read(void *ctx, uint16_t bit_addr) {
         }
         return u->rx_ready ? 1u : 0u;
     }
-    if (off == 22u || off == 23u || off == 27u) { /* XBRE, XSRE, CTS = always ready */
+    if (off == 22u || off == 23u) { /* XBRE, XSRE = always ready (CTS bit 27 is active-low = 0) */
         return 1u;
     }
-    if (off == 31u) { /* TMS9902 INT: active when RX byte is ready */
+    if (off == 31u) { /* TMS9902 INT: active when RX byte ready OR TX-empty IRQ enabled */
         if (!u->rx_ready && u->rx_cb) {
             int c = u->rx_cb(u->cb_ctx);
             if (c >= 0) {
@@ -54,7 +54,7 @@ uint8_t tms99000_uart_cru_read(void *ctx, uint16_t bit_addr) {
                 u->rx_ready = true;
             }
         }
-        return u->rx_ready ? 1u : 0u;
+        return (u->rx_ready || (u->xbienb && u->tx_irq_pending)) ? 1u : 0u;
     }
     return 0u;
 }
@@ -64,6 +64,22 @@ void tms99000_uart_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
     if (bit_addr < u->cru_bit_base) return;
     uint16_t off = (uint16_t)(bit_addr - u->cru_bit_base);
 
+    if (off == 31u && val) { /* TMS9902 Reset */
+        u->xbienb = false;
+        u->tx_irq_pending = false;
+        u->ldctrl = true;
+        return;
+    }
+    if (off == 13u || off == 14u) { /* LDIR / LDCTRL */
+        u->ldctrl = (val != 0u);
+        return;
+    }
+    if (off == 19u) { /* XBIENB: TX Buffer Empty Interrupt Enable */
+        u->xbienb = (val != 0u);
+        if (u->xbienb) u->tx_irq_pending = true;
+        else           u->tx_irq_pending = false;
+        return;
+    }
     if (off < 8u) {
         if (off == 0u) {
             u->tx_shift = 0u;
@@ -71,8 +87,13 @@ void tms99000_uart_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
         }
         if (val) u->tx_shift |= (uint8_t)(1u << off);
         u->tx_bit_count++;
-        if (off == 7u && u->tx_cb) {
-            u->tx_cb(u->cb_ctx, u->tx_shift);
+        if (off == 7u) {
+            if (u->ldctrl) {
+                u->ldctrl = false; /* Absorb control/baud register byte */
+            } else {
+                if (u->tx_cb) u->tx_cb(u->cb_ctx, u->tx_shift);
+                if (u->xbienb) u->tx_irq_pending = true;
+            }
         }
     }
 }

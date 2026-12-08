@@ -168,6 +168,7 @@ static void run_until_stop(tms99000_cpu_t *cpu) {
 #ifdef PICO_ON_DEVICE
     printf("Running (press Ctrl-C to break)...\r\n");
     unsigned consecutive_mids = 0u;
+    uint32_t last_telem_ms = to_ms_since_boot(get_absolute_time());
     for (;;) {
         if (mon_rtc) ti990_rtc_service(mon_rtc, cpu);
         bool ran = tms99000_step(cpu);
@@ -212,33 +213,37 @@ static void run_until_stop(tms99000_cpu_t *cpu) {
                 }
             }
         }
-        if ((steps & 0x7FFFu) == 0u) {
-            /* Ensure LED telemetry always goes to Channel 0 (panel), never Channel 1 (VDT) */
-            if (mon_mux && mon_mux->tx_active_ch != 0u) {
-                putchar(TI990_MUX_ESC);
-                putchar('0');
-                mon_mux->tx_active_ch = 0u;
+        if ((steps & 0xFFFu) == 0u) {
+            uint32_t now_ms = to_ms_since_boot(get_absolute_time());
+            if ((uint32_t)(now_ms - last_telem_ms) >= 5000u) {
+                last_telem_ms = now_ms;
+                /* Ensure LED telemetry always goes to Channel 0 (panel), never Channel 1 (VDT) */
+                if (mon_mux && mon_mux->tx_active_ch != 0u) {
+                    putchar(TI990_MUX_ESC);
+                    putchar('0');
+                    mon_mux->tx_active_ch = 0u;
+                }
+                /* Live Front Panel LED + MMU telemetry frame (0x1E = RS, hidden from console log) */
+                if (mon_ds10 && mon_ds10->mmu) {
+                    const ti990_mmu_t *mmu = mon_ds10->mmu;
+                    unsigned flags = (mmu->map_enabled ? 1u : 0u)
+                                   | (((cpu->st & TMS_ST_MF) ? 1u : 0u) << 1)
+                                   | ((mmu->boot_rom_enabled ? 1u : 0u) << 2);
+                    printf("\x1e%04X%04X%04X:%X:%04X,%04X,%04X,%06lX,%06lX,%06lX:%04X,%04X,%04X,%06lX,%06lX,%06lX\x1f",
+                           cpu->pc, cpu->wp, cpu->st, flags,
+                           mmu->maps[0].limit[0], mmu->maps[0].limit[1], mmu->maps[0].limit[2],
+                           (unsigned long)(mmu->maps[0].bias[0] & 0xFFFFFFu),
+                           (unsigned long)(mmu->maps[0].bias[1] & 0xFFFFFFu),
+                           (unsigned long)(mmu->maps[0].bias[2] & 0xFFFFFFu),
+                           mmu->maps[1].limit[0], mmu->maps[1].limit[1], mmu->maps[1].limit[2],
+                           (unsigned long)(mmu->maps[1].bias[0] & 0xFFFFFFu),
+                           (unsigned long)(mmu->maps[1].bias[1] & 0xFFFFFFu),
+                           (unsigned long)(mmu->maps[1].bias[2] & 0xFFFFFFu));
+                } else {
+                    printf("\x1e%04X%04X%04X\x1f", cpu->pc, cpu->wp, cpu->st);
+                }
+                fflush(stdout);
             }
-            /* Live Front Panel LED + MMU telemetry frame (0x1E = RS, hidden from console log) */
-            if (mon_ds10 && mon_ds10->mmu) {
-                const ti990_mmu_t *mmu = mon_ds10->mmu;
-                unsigned flags = (mmu->map_enabled ? 1u : 0u)
-                               | (((cpu->st & TMS_ST_MF) ? 1u : 0u) << 1)
-                               | ((mmu->boot_rom_enabled ? 1u : 0u) << 2);
-                printf("\x1e%04X%04X%04X:%X:%04X,%04X,%04X,%06lX,%06lX,%06lX:%04X,%04X,%04X,%06lX,%06lX,%06lX\x1f",
-                       cpu->pc, cpu->wp, cpu->st, flags,
-                       mmu->maps[0].limit[0], mmu->maps[0].limit[1], mmu->maps[0].limit[2],
-                       (unsigned long)(mmu->maps[0].bias[0] & 0xFFFFFFu),
-                       (unsigned long)(mmu->maps[0].bias[1] & 0xFFFFFFu),
-                       (unsigned long)(mmu->maps[0].bias[2] & 0xFFFFFFu),
-                       mmu->maps[1].limit[0], mmu->maps[1].limit[1], mmu->maps[1].limit[2],
-                       (unsigned long)(mmu->maps[1].bias[0] & 0xFFFFFFu),
-                       (unsigned long)(mmu->maps[1].bias[1] & 0xFFFFFFu),
-                       (unsigned long)(mmu->maps[1].bias[2] & 0xFFFFFFu));
-            } else {
-                printf("\x1e%04X%04X%04X\x1f", cpu->pc, cpu->wp, cpu->st);
-            }
-            fflush(stdout);
         }
     }
 #else

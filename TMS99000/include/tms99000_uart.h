@@ -25,6 +25,9 @@ typedef struct tms99000_uart {
     uint8_t        tx_bit_count;
     uint8_t        rx_buf;
     bool           rx_ready;
+    bool           xbienb;          /* TMS9902 CRU bit 19: TX Buffer Empty IRQ Enable */
+    bool           tx_irq_pending;  /* Pending TX-empty interrupt */
+    bool           ldctrl;          /* Suppress TX during TMS9902 control/baud load */
     tms_uart_tx_fn tx_cb;
     tms_uart_rx_fn rx_cb;
     void          *cb_ctx;

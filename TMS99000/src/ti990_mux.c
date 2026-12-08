@@ -292,6 +292,9 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
         uint16_t base = m->ch[i].uart.cru_bit_base;
         if (bit_addr >= base && bit_addr < base + 0x20u) {
             tms99000_uart_cru_write(&m->ch[i].uart, bit_addr, val);
+            if (i == 2u && m->cpu && m->ch[2].uart.xbienb && m->ch[2].uart.tx_irq_pending) {
+                tms99000_set_irq(m->cpu, 8u, true); /* ST02 TX-empty IRQ Level 8 */
+            }
             return;
         }
     }
