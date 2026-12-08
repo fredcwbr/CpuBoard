@@ -58,7 +58,7 @@ void ti990_mux_poll_rx(ti990_mux_t *mux) {
             } else {
                 push_rx(&mux->ch[mux->rx_active_ch], b);
                 if (mux->rx_active_ch == 2u && mux->cpu) {
-                    tms99000_set_irq(mux->cpu, 11u, true); /* ST02 EIA @ CRU 0x1700 -> IRQ Level 11 */
+                    tms99000_set_irq(mux->cpu, 8u, true); /* ST02 EIA @ CRU 0x1700 -> IRQ Level 8 */
                 }
             }
         }
