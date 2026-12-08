@@ -223,7 +223,7 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
                 if (val) m->v911_outchar |= (uint8_t)(1u << off);
                 else     m->v911_outchar &= (uint8_t)~(1u << off);
             }
-            if (off == 7u || (off == 10u && val != 0u)) {
+            if (off == 6u || (off == 10u && val != 0u)) {
                 if (m->v911_cursor != m->v911_last_cursor && m->v911_cursor < 1920u) {
                     unsigned row = (unsigned)(m->v911_cursor / 80u) + 1u;
                     unsigned col = (unsigned)(m->v911_cursor % 80u) + 1u;
