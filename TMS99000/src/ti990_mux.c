@@ -49,16 +49,16 @@ void ti990_mux_poll_rx(ti990_mux_t *mux) {
         } else if (b == TI990_MUX_ESC) {
             mux->rx_in_esc = true;
         } else {
-            /* Channel 1 -> ST01 (TI-911 VDT v911[0]); Channel 2 -> ST02 (TMS9902 EIA @ CRU 0x1700) */
-            if (mux->rx_active_ch == 1u) {
-                ti990_v911_t *v = &mux->v911[0];
+            /* Ch 1..4 -> ST01..ST04 (TI-911 VDTs, IRQ 10); Ch 5..8 -> ST05..ST08 (EIA TMS9902, IRQ 8) */
+            if (mux->rx_active_ch >= 1u && mux->rx_active_ch <= TI990_V911_COUNT) {
+                ti990_v911_t *v = &mux->v911[mux->rx_active_ch - 1u];
                 v->inchar = b;
                 v->kb_ready = true;
                 if (mux->cpu) tms99000_set_irq(mux->cpu, 10u, true);
             } else {
                 push_rx(&mux->ch[mux->rx_active_ch], b);
-                if (mux->rx_active_ch == 2u && mux->cpu) {
-                    tms99000_set_irq(mux->cpu, 8u, true); /* ST02 EIA @ CRU 0x1700 -> IRQ Level 8 */
+                if (mux->rx_active_ch >= 5u && mux->rx_active_ch <= 8u && mux->cpu) {
+                    tms99000_set_irq(mux->cpu, 8u, true); /* ST05..ST08 EIA -> IRQ Level 8 */
                 }
             }
         }
@@ -80,8 +80,9 @@ void ti990_mux_init(ti990_mux_t *mux, ti990_mux_raw_tx_fn tx, ti990_mux_raw_rx_f
     for (uint8_t i = 0; i < TI990_MUX_CHANNELS; i++) {
         mux->ch[i].ch_id = i;
         mux->ch[i].parent = mux;
-        uint16_t cru_base = (i == 2u) ? 0x0B80u /* ST02 EIA TMS9902 @ CRU 0x1700 */
-                                      : (uint16_t)(TMS_UART_DEFAULT_CRU_BASE + i * 0x20u);
+        uint16_t cru_base = (i >= 5u && i <= 8u)
+            ? (uint16_t)(0x0B80u + (i - 5u) * 0x20u) /* ST05..ST08 EIA TMS9902 @ CRU 0x1700..0x17C0 */
+            : (uint16_t)(TMS_UART_DEFAULT_CRU_BASE + i * 0x20u);
         tms99000_uart_init(&mux->ch[i].uart, cru_base, mux_chan_tx, mux_chan_rx, &mux->ch[i]);
     }
 }
@@ -292,8 +293,8 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
         uint16_t base = m->ch[i].uart.cru_bit_base;
         if (bit_addr >= base && bit_addr < base + 0x20u) {
             tms99000_uart_cru_write(&m->ch[i].uart, bit_addr, val);
-            if (i == 2u && m->cpu && m->ch[2].uart.xbienb && m->ch[2].uart.tx_irq_pending) {
-                tms99000_set_irq(m->cpu, 8u, true); /* ST02 TX-empty IRQ Level 8 */
+            if (i >= 5u && i <= 8u && m->cpu && m->ch[i].uart.xbienb && m->ch[i].uart.tx_irq_pending) {
+                tms99000_set_irq(m->cpu, 8u, true); /* ST05..ST08 EIA TX-empty IRQ Level 8 */
             }
             return;
         }

@@ -22,8 +22,8 @@
  *   Ch 3: bit_base 0x00A0 (R12 = 0x0140) - VT102 Terminal 3
  */
 
-#define TI990_MUX_CHANNELS     10u      /* Ch 0=Panel, Ch 1..3=ST01..ST03, Ch 4..8=reserved, Ch 9=LP01 */
-#define TI990_V911_COUNT       3u       /* Active TI-911 VDTs (ST01..ST03 on Ch 1..3) */
+#define TI990_MUX_CHANNELS     10u      /* Ch 0=Panel, Ch 1..4=ST01..ST04 (911), Ch 5..8=ST05..ST08 (EIA), Ch 9=LP01 */
+#define TI990_V911_COUNT       4u       /* Active TI-911 VDTs (ST01..ST04 on Ch 1..4, CRU 0x0100..0x0160) */
 #define TI990_LP01_CHANNEL     9u       /* LP01 Line Printer on Ch 9 (/tmp/ti990_tty9) */
 #define TI990_MUX_RX_BUF_SIZE  64u
 #define TI990_MUX_ESC          0x1Du
