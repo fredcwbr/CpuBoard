@@ -43,8 +43,18 @@ uint8_t tms99000_uart_cru_read(void *ctx, uint16_t bit_addr) {
         }
         return u->rx_ready ? 1u : 0u;
     }
-    if (off == 22u) { /* TX Ready */
+    if (off == 22u || off == 23u || off == 27u) { /* XBRE, XSRE, CTS = always ready */
         return 1u;
+    }
+    if (off == 31u) { /* TMS9902 INT: active when RX byte is ready */
+        if (!u->rx_ready && u->rx_cb) {
+            int c = u->rx_cb(u->cb_ctx);
+            if (c >= 0) {
+                u->rx_buf = (uint8_t)c;
+                u->rx_ready = true;
+            }
+        }
+        return u->rx_ready ? 1u : 0u;
     }
     return 0u;
 }
