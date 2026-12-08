@@ -69,26 +69,27 @@ static bool is_tiline_io(uint16_t addr) {
 
 uint8_t ti990_mmu_read_byte(void *ctx, uint16_t addr) {
     ti990_mmu_t *mmu = (ti990_mmu_t *)ctx;
+    uint32_t phys = ti990_mmu_translate(mmu, addr);
+    bool is_io_space = (!mmu->map_enabled || !mmu->cpu || (mmu->cpu->st & 0x0080u) == 0u);
 
-    /* TILINE memory-mapped I/O window (0xF800..0xF80F TPCS) */
-    if (mmu->io_read && is_tiline_io(addr)) {
+    /* TILINE memory-mapped I/O window (0xF800..0xF80F TPCS) — only when not mapped to user RAM */
+    if (is_io_space && mmu->io_read && is_tiline_io(addr)) {
         mmu->tiline_timeout = false;
         uint16_t w = mmu->io_read(mmu->io_ctx, (uint16_t)(addr & 0xFFFEu));
         return (addr & 1u) ? (uint8_t)(w & 0xFFu) : (uint8_t)(w >> 8);
     }
 
     /* Unpopulated TILINE I/O slots (0xF810..0xFBFF) assert TILINE Timeout */
-    if (addr >= TI990_TPCS_IO_BASE && addr < TI990_BOOT_ROM_BASE) {
+    if (is_io_space && addr >= TI990_TPCS_IO_BASE && addr < TI990_BOOT_ROM_BASE) {
         mmu->tiline_timeout = true;
         return 0x00u;
     }
 
     /* Boot ROM overlay at 0xFC00..0xFFFF */
-    if (mmu->boot_rom_enabled && mmu->boot_rom && addr >= TI990_BOOT_ROM_BASE) {
+    if (is_io_space && mmu->boot_rom_enabled && mmu->boot_rom && addr >= TI990_BOOT_ROM_BASE) {
         return mmu->boot_rom[addr - TI990_BOOT_ROM_BASE];
     }
 
-    uint32_t phys = ti990_mmu_translate(mmu, addr);
     if (mmu->phys_read) {
         return (phys < mmu->phys_ram_size) ? mmu->phys_read(mmu->phys_ctx, phys) : 0x00u;
     }
@@ -100,9 +101,11 @@ uint8_t ti990_mmu_read_byte(void *ctx, uint16_t addr) {
 
 void ti990_mmu_write_byte(void *ctx, uint16_t addr, uint8_t val) {
     ti990_mmu_t *mmu = (ti990_mmu_t *)ctx;
+    uint32_t phys = ti990_mmu_translate(mmu, addr);
+    bool is_io_space = (!mmu->map_enabled || !mmu->cpu || (mmu->cpu->st & 0x0080u) == 0u);
 
     /* TILINE memory-mapped I/O window */
-    if (mmu->io_write && is_tiline_io(addr)) {
+    if (is_io_space && mmu->io_write && is_tiline_io(addr)) {
         uint16_t a = (uint16_t)(addr & 0xFFFEu);
         uint16_t cur = mmu->io_read ? mmu->io_read(mmu->io_ctx, a) : 0u;
         uint16_t nw = (addr & 1u)
@@ -113,11 +116,10 @@ void ti990_mmu_write_byte(void *ctx, uint16_t addr, uint8_t val) {
     }
 
     /* Boot ROM is read-only when enabled */
-    if (mmu->boot_rom_enabled && mmu->boot_rom && addr >= TI990_BOOT_ROM_BASE) {
+    if (is_io_space && mmu->boot_rom_enabled && mmu->boot_rom && addr >= TI990_BOOT_ROM_BASE) {
         return;
     }
 
-    uint32_t phys = ti990_mmu_translate(mmu, addr);
     if (mmu->phys_write) {
         if (phys < mmu->phys_ram_size) mmu->phys_write(mmu->phys_ctx, phys, val);
         return;
