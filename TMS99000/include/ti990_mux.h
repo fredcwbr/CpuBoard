@@ -22,11 +22,13 @@
  *   Ch 3: bit_base 0x00A0 (R12 = 0x0140) - VT102 Terminal 3
  */
 
-#define TI990_MUX_CHANNELS     4u
+#define TI990_MUX_CHANNELS     10u      /* Ch 0=Panel, Ch 1..3=ST01..ST03, Ch 4..8=reserved, Ch 9=LP01 */
+#define TI990_V911_COUNT       3u       /* Active TI-911 VDTs (ST01..ST03 on Ch 1..3) */
+#define TI990_LP01_CHANNEL     9u       /* LP01 Line Printer on Ch 9 (/tmp/ti990_tty9) */
 #define TI990_MUX_RX_BUF_SIZE  64u
 #define TI990_MUX_ESC          0x1Du
 #define TI990_PANEL_CRU_BASE   0x0FF0u  /* Front Panel CRU R12 = 0x1FE0 */
-#define TI990_LP01_CRU_BASE    0x00C0u  /* LP01 Line Printer CRU R12 = 0x0180 (bridged to Ch 2) */
+#define TI990_LP01_CRU_BASE    0x00C0u  /* LP01 Line Printer CRU R12 = 0x0180 (bridged to Ch 9) */
 
 typedef void (*ti990_mux_raw_tx_fn)(void *ctx, uint8_t byte);
 typedef int  (*ti990_mux_raw_rx_fn)(void *ctx); /* Returns 0..255 or -1 */
@@ -40,24 +42,28 @@ typedef struct ti990_mux_chan {
     struct ti990_mux *parent;
 } ti990_mux_chan_t;
 
+typedef struct ti990_v911 {
+    bool                wrdsel;
+    bool                wrdsel_prev;
+    uint16_t            cursor;
+    uint16_t            last_cursor;
+    uint8_t             outchar;
+    uint8_t             inchar;
+    uint8_t             screen[1920];
+    bool                kb_ready;
+    bool                stcr_seq;
+} ti990_v911_t;
+
 typedef struct ti990_mux {
     ti990_mux_chan_t    ch[TI990_MUX_CHANNELS];
-    tms99000_cpu_t     *cpu;            /* CPU pointer for 911 VDT IRQ Level 7 */
+    tms99000_cpu_t     *cpu;            /* CPU pointer for 911 VDT IRQ Level 10 */
     ti990_mmu_t        *mmu;            /* Optional TI-990/10 CRU Mapper (0x1FA0) */
     uint16_t            panel_switches; /* Front Panel switches (CRU 0x1FE0) */
     uint16_t            panel_leds;     /* Front Panel LEDs */
     bool                panel_ready;    /* Front Panel bit 10/11/12/14 ready */
-    /* TI-911 VDT state (CRU 0x0100 -> bit_addr 0x0080..0x008F, mapped to Ch 1) */
-    bool                v911_wrdsel;
-    bool                v911_wrdsel_prev;
-    uint16_t            v911_cursor;
-    uint16_t            v911_last_cursor;
-    uint8_t             v911_outchar;
-    uint8_t             v911_inchar;
-    uint8_t             v911_screen[1920];
-    bool                v911_kb_ready;
-    bool                v911_stcr_seq;  /* Distinguishes STCR R10,7 (bit 3) from TB 3 (bit 7) */
-    uint8_t             lp01_char;      /* LP01 Line Printer output latch (Ch 2) */
+    /* TI-911 VDTs: [0..2]=ST01..ST03 (CRU 0x0100/0x0120/0x0140 -> Ch 1..3) */
+    ti990_v911_t        v911[TI990_V911_COUNT];
+    uint8_t             lp01_char;      /* LP01 Line Printer output latch (Ch 9) */
     uint8_t             tx_active_ch;
     uint8_t             rx_active_ch;
     bool                rx_in_esc;

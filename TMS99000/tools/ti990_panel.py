@@ -20,7 +20,7 @@ from tkinter import scrolledtext
 
 
 class TI990FrontPanel:
-    def __init__(self, root: tk.Tk, port: str, lp_port: str = "/tmp/ti990_tty2", retry_sec: float = 5.0):
+    def __init__(self, root: tk.Tk, port: str, lp_port: str = "/tmp/ti990_tty9", retry_sec: float = 5.0):
         self.root = root
         self.root.title("TI-990/10A (TMS99000) Front Panel — RP2040")
         self.root.configure(bg="#1c1e22")
@@ -200,7 +200,7 @@ class TI990FrontPanel:
         self.console.pack(fill="both", expand=True, padx=2, pady=2)
 
         lp_lf = tk.LabelFrame(
-            self.root, text="LP01 Line Printer (Ch 2 — 135 cols)",
+            self.root, text="LP01 Line Printer (Ch 9 — 135 cols)",
             fg="#99ddaa", bg="#1c1e22", font=("Monospace", 9, "bold")
         )
         lp_lf.pack(padx=10, pady=(2, 4), fill="both", expand=True)
@@ -454,7 +454,7 @@ class TI990FrontPanel:
 def main():
     ap = argparse.ArgumentParser(description="TI-990/10A Remote Front Panel GUI (Tk/Tcl)")
     ap.add_argument("--port", default="/tmp/ti990_tty0", help="PTY path from ti990_mux.py")
-    ap.add_argument("--lp-port", default="/tmp/ti990_tty2", help="LP01 Line Printer PTY path (default /tmp/ti990_tty2)")
+    ap.add_argument("--lp-port", default="/tmp/ti990_tty9", help="LP01 Line Printer PTY path (default /tmp/ti990_tty9)")
     ap.add_argument("--retry", type=float, default=5.0, help="Reconnect interval in seconds (default 5)")
     args = ap.parse_args()
     root = tk.Tk()

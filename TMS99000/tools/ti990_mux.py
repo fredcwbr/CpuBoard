@@ -291,7 +291,7 @@ def set_raw(fd: int) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="TI-990 / TMS99000 VT102 PTY Mux/Demux")
     ap.add_argument("--port", default="/dev/ttyACM0", help="RP2040 serial port")
-    ap.add_argument("--channels", type=int, default=4, choices=range(1, 5), help="Number of PTYs (1..4)")
+    ap.add_argument("--channels", type=int, default=10, choices=range(1, 11), help="Number of PTYs (1..10)")
     ap.add_argument("--prefix", default="/tmp/ti990_tty", help="Symlink prefix")
     ap.add_argument("--ti911", action="store_true", help="Enable VT102 <-> TI-911 VDT translation & virtual framebuffers")
     ap.add_argument("--gui", action="store_true", help="Open live Tk Virtual Framebuffer debug panel")
