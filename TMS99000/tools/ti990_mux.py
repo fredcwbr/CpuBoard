@@ -287,6 +287,21 @@ def translate_ti911_to_vt102(data: bytes) -> bytes:
     return bytes(out)
 
 
+def prepare_rx_payload(channel, raw, framebuffers, ti911=False, inspect=False):
+    """Observe received payload independently of translation.
+
+    With --gui but without --ti911 the inspector sees the same received bytes
+    as the PTY, while the PTY payload remains exactly unchanged. No traffic is
+    synthesized, retransmitted, or sent to USB by this function.
+    """
+    fb = framebuffers.get(channel)
+    if fb is not None and (ti911 or inspect):
+        fb.feed(raw)
+    if ti911:
+        return fb.diff_vt102() if fb is not None else translate_ti911_to_vt102(raw)
+    return raw
+
+
 def _fmt_bytes(data: bytes, max_len: int = 32) -> str:
     clip = data[:max_len]
     hx = " ".join(f"{b:02X}" for b in clip)
@@ -441,11 +456,8 @@ def main() -> None:
                                 if out:
                                     raw_out = bytes(out)
                                     _log_rx(rx_ch, raw_out)
-                                    if args.ti911 and rx_ch in fbs:
-                                        fbs[rx_ch].feed(raw_out)
-                                        payload = fbs[rx_ch].diff_vt102()
-                                    else:
-                                        payload = translate_ti911_to_vt102(raw_out) if args.ti911 else raw_out
+                                    payload = prepare_rx_payload(rx_ch, raw_out, fbs,
+                                                                 ti911=args.ti911, inspect=args.gui)
                                     if payload:
                                         os.write(masters[rx_ch], payload)
                                     out.clear()
@@ -457,11 +469,8 @@ def main() -> None:
                     if out:
                         raw_out = bytes(out)
                         _log_rx(rx_ch, raw_out)
-                        if args.ti911 and rx_ch in fbs:
-                            fbs[rx_ch].feed(raw_out)
-                            payload = fbs[rx_ch].diff_vt102()
-                        else:
-                            payload = translate_ti911_to_vt102(raw_out) if args.ti911 else raw_out
+                        payload = prepare_rx_payload(rx_ch, raw_out, fbs,
+                                                     ti911=args.ti911, inspect=args.gui)
                         if payload:
                             os.write(masters[rx_ch], payload)
                 else:
