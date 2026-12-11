@@ -1,0 +1,49 @@
+{
+  "schema": "ti990.usbmirror.v1",
+  "session_id": "489573302e0e499fa9fad915b8066858",
+  "complete": true,
+  "current_file": "mirror_000002.jsonl",
+  "error": null,
+  "config": {
+    "port": "SYNTHETIC-NO-HARDWARE",
+    "channels": 10,
+    "translation_mode": "off",
+    "software_revision": "fabricated-fixture-v1",
+    "synthetic": true
+  },
+  "segments": [
+    {
+      "file": "mirror_000001.jsonl",
+      "segment_index": 1,
+      "sha256": "490fb9bd264fd606345497686946d2a599dd7b83c36ca5fdf378873c384f6a72",
+      "event_count": 5,
+      "byte_count": 71,
+      "closed": true
+    },
+    {
+      "file": "mirror_000002.jsonl",
+      "segment_index": 2,
+      "sha256": "2e0d634010e5364e3c8a44507b005b7d1bb50a4a61eb5586dd2c341c718753a3",
+      "event_count": 5,
+      "byte_count": 26,
+      "closed": true
+    }
+  ],
+  "observed_bytes": {
+    "rp2040_to_host": 72,
+    "host_to_rp2040": 25
+  },
+  "written_bytes": {
+    "rp2040_to_host": 72,
+    "host_to_rp2040": 25
+  },
+  "rejected_bytes": {
+    "rp2040_to_host": 0,
+    "host_to_rp2040": 0
+  },
+  "unwritten_bytes": {
+    "rp2040_to_host": 0,
+    "host_to_rp2040": 0
+  },
+  "durability": "Closed segments fsynced; open segment may be lost on crash."
+}

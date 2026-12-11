@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """
 TI-990 / TMS99000 VT102 PTY Multiplexer & Demultiplexer
-Exposes 4 Linux PTYs (/tmp/ti990_tty0 .. /tmp/ti990_tty3) multiplexed over
+Exposes 1..10 Linux PTYs (default /tmp/ti990_tty0 .. /tmp/ti990_tty9) multiplexed over
 a single RP2040 USB serial port (/dev/ttyACM0) using the 0x1D escape protocol.
 
 Usage:
-    python3 tools/ti990_mux.py --port /dev/ttyACM0 --channels 4
+    python3 tools/ti990_mux.py --port /dev/ttyACM0 --channels 10
+    python3 tools/ti990_mux.py --port /dev/ttyACM0 --channels 10 --gui \\
+        --mirror --mirror-dir ./usb-mirror
+
+Recording is passive and opt-in. The GUI button or SIGUSR1 requests rotation;
+neither sends guest bytes nor resets USB. See USB_MIRROR.md for durability limits.
 
 Then in separate tmux panes:
     picocom /tmp/ti990_tty0
@@ -21,6 +26,8 @@ import sys
 import termios
 import threading
 import time
+
+from ti990_usb_mirror import USBMirror, PendingUSB, RX, TX
 
 MUX_ESC = 0x1D
 
@@ -129,7 +136,7 @@ class TI911FrameBuffer:
             return ["".join(r) for r in self.cells], self.row, self.col
 
 
-def start_fb_gui(fbs: dict, masters: list) -> None:
+def start_fb_gui(fbs: dict, masters: list, mirror=None) -> None:
     """Optional Tk GUI panel showing live 80x24 virtual TI-911 framebuffers."""
     def _run():
         try:
@@ -137,9 +144,27 @@ def start_fb_gui(fbs: dict, masters: list) -> None:
         except Exception as e:
             print(f"[GUI] tkinter unavailable: {e}", flush=True)
             return
-        root = tk.Tk()
+        try:
+            root = tk.Tk()
+        except Exception as e:
+            print(f"[GUI] cannot open display: {e}; mux remains headless", flush=True)
+            return
         root.title("TI-990 Virtual TI-911 Framebuffer Inspector")
         root.configure(bg="#111111")
+
+        mirror_bar = tk.Frame(root, bg="#111111")
+        mirror_bar.pack(fill="x", padx=6, pady=4)
+        mirror_lbl = tk.Label(mirror_bar, text="Mirror disabled (use --mirror)",
+                              bg="#111111", fg="#EEEEEE", anchor="w", justify="left")
+        mirror_lbl.pack(side="left", fill="x", expand=True)
+        def _rotate():
+            if mirror is not None:
+                mirror.request_rotate()  # Queue only; never touch files/USB here.
+        rotate_btn = tk.Button(mirror_bar, text="Flush & rotate", command=_rotate,
+                               bg="#222222", fg="#EEEEEE")
+        rotate_btn.pack(side="right")
+        if mirror is None:
+            rotate_btn.config(state="disabled")
 
         top = tk.Frame(root, bg="#111111")
         top.pack(fill="x", padx=6, pady=4)
@@ -172,6 +197,15 @@ def start_fb_gui(fbs: dict, masters: list) -> None:
         txt.pack(padx=6, pady=(0, 6))
 
         def _refresh():
+            if mirror is not None:
+                s = mirror.status()
+                label = "ERROR / INCOMPLETE" if s['error'] else ("Recording" if s['enabled'] else "Stopped")
+                mirror_lbl.config(text=(f"Mirror: {label} | {s['file'] or 'opening…'}\n"
+                    f"Observed RX {s['observed'][RX]} B / TX {s['observed'][TX]} B; "
+                    f"file-buffered RX {s['written'][RX]} B / TX {s['written'][TX]} B\n"
+                    f"{s['error'] or s['control_message']}"),
+                    fg="#FF7777" if s['error'] else "#EEEEEE")
+                rotate_btn.config(state="normal" if s['enabled'] else "disabled")
             ch = sel_ch.get()
             if ch in fbs:
                 lines, r, c = fbs[ch].snapshot()
@@ -295,7 +329,15 @@ def main() -> None:
     ap.add_argument("--prefix", default="/tmp/ti990_tty", help="Symlink prefix")
     ap.add_argument("--ti911", action="store_true", help="Enable VT102 <-> TI-911 VDT translation & virtual framebuffers")
     ap.add_argument("--gui", action="store_true", help="Open live Tk Virtual Framebuffer debug panel")
+    ap.add_argument("--mirror", action="store_true", help="Opt in to passive USB-boundary JSONL recording")
+    ap.add_argument("--mirror-dir", default="usb-mirror", help="Mirror base directory (used only with --mirror)")
+    ap.add_argument("--mirror-queue-bytes", type=int, default=4*1024*1024, help="Bound queued raw capture bytes")
+    ap.add_argument("--mirror-queue-records", type=int, default=2048, help="Bound queued data/metadata records")
+    ap.add_argument("--tx-buffer-bytes", type=int, default=262144, help="Bound unsent encoded USB bytes; backpressure PTY reads")
+    ap.add_argument("--mirror-revision", default="unspecified", help="Optional source revision recorded in session metadata")
     args = ap.parse_args()
+    if args.tx_buffer_bytes < 1026 or args.mirror_queue_bytes < 1 or args.mirror_queue_records < 1:
+        ap.error("TX buffer must be >=1026 bytes; mirror queue limits must be positive")
 
     ser_fd = os.open(args.port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
     set_raw(ser_fd)
@@ -317,9 +359,15 @@ def main() -> None:
         links.append(link)
         print(f"Channel {ch} (CRU 0x{0x80 + ch*0x40:04X}): {link} -> {sname}")
 
+    pending_usb = PendingUSB(args.tx_buffer_bytes)
+    mirror = USBMirror(args.mirror_dir,
+        dict(port=args.port, channels=args.channels, translation_mode="ti911" if args.ti911 else "off",
+             software_revision=args.mirror_revision, recorder_revision="ti990-usbmirror-v1",
+             tx_observation="accepted by host OS/driver; not firmware ACK", synthetic=False),
+        max_bytes=args.mirror_queue_bytes, max_records=args.mirror_queue_records) if args.mirror else None
     fbs = {ch: TI911FrameBuffer(24, 80) for ch in range(1, args.channels)}
-    if args.gui and fbs:
-        start_fb_gui(fbs, masters)
+    if args.gui:
+        start_fb_gui(fbs, masters, mirror)
 
     print(f"Multiplexing {args.channels} VT102 PTYs over {args.port} "
           f"(TI-911 translation: {'ON' if args.ti911 else 'OFF'}, "
@@ -336,11 +384,32 @@ def main() -> None:
 
     rx_ch = 0
     rx_esc = False
-    tx_ch = -1  # Force explicit 0x1D <ch> prefix on first byte after restart
+    # Scheduled channel lives in pending_usb; accepted wire state is separate.
+    def decoder_state():
+        return dict(rx_ch=rx_ch, rx_esc=rx_esc,
+                    tx_ch=pending_usb.accepted_channel, tx_esc=pending_usb.accepted_escape,
+                    tx_scheduled_ch=pending_usb.scheduled_channel, unsent_tx_bytes=pending_usb.size)
 
+    rotate_requested = False
+    def request_signal_rotation(_sig, _frm):
+        # A Python signal may interrupt this thread while it holds a recorder
+        # lock. Only assign a flag here; never acquire a queue/recorder lock.
+        nonlocal rotate_requested
+        rotate_requested = True
+    if mirror is not None and hasattr(signal, "SIGUSR1"):
+        signal.signal(signal.SIGUSR1, request_signal_rotation)
     try:
         while running:
-            rlist, _, _ = select.select([ser_fd] + masters, [], [], 0.2)
+            if mirror is not None:
+                if rotate_requested:
+                    rotate_requested = False
+                    mirror.request_rotate()
+                mirror.poll_controls(decoder_state())
+            # Pause PTY reads before the bounded USB queue can overflow. USB RX
+            # remains serviced while disk recording/rotation happens elsewhere.
+            readers = [ser_fd] + (masters if pending_usb.can_read() else [])
+            writers = [ser_fd] if pending_usb.size else []
+            rlist, wlist, _ = select.select(readers, writers, [], 0.2)
             for fd in rlist:
                 if fd == ser_fd:
                     chunks = []
@@ -352,6 +421,8 @@ def main() -> None:
                             break
                         if not chunk:
                             break
+                        if mirror is not None:
+                            mirror.record(RX, chunk)  # Before parsing, filtering or translation.
                         chunks.append(chunk)
                         total_len += len(chunk)
                         # Brief 2ms check to coalesce multi-packet USB bursts without adding lag
@@ -394,6 +465,8 @@ def main() -> None:
                         if payload:
                             os.write(masters[rx_ch], payload)
                 else:
+                    if not pending_usb.can_read():
+                        continue  # Another ready PTY may have filled the queue.
                     ch = masters.index(fd)
                     try:
                         raw = os.read(fd, 512)
@@ -403,16 +476,21 @@ def main() -> None:
                         continue
                     data = translate_vt102_to_ti911(raw) if args.ti911 else raw
                     print(f"{_ts()} T{ch}>>> {_fmt_bytes(raw)} => {_fmt_bytes(data)}", flush=True)
-                    pkt = bytearray()
-                    if tx_ch != ch:
-                        pkt.extend([MUX_ESC, ord("0") + ch])
-                        tx_ch = ch
-                    for b in data:
-                        if b == MUX_ESC:
-                            pkt.append(MUX_ESC)
-                        pkt.append(b)
-                    os.write(ser_fd, pkt)
+                    pending_usb.enqueue(ch, data)
+            if ser_fd in wlist:
+                pending_usb.write_ready(ser_fd, mirror.record if mirror is not None else None)
     finally:
+        if mirror is not None:
+            mirror.poll_controls(decoder_state())
+            reason = "normal exit"
+            if sys.exc_info()[0] is not None:
+                reason = "mux exception: " + sys.exc_info()[0].__name__
+            elif pending_usb.size:
+                reason = f"mux exit with {pending_usb.size} unaccepted queued USB bytes (not recorded as transmitted)"
+            mirror.close(decoder_state(), reason=reason)
+            print(f"[USB MIRROR] final status: {mirror.status()}", flush=True)
+        elif pending_usb.size:
+            print(f"[USB TX] exit with {pending_usb.size} unsent bytes; not claimed transmitted", file=sys.stderr, flush=True)
         for link in links:
             if os.path.lexists(link):
                 os.unlink(link)
