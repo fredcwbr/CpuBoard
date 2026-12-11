@@ -144,23 +144,31 @@ s3.add_component(ex, ey, "epm240t100.sym", "U1", "EPM240T100C5N")
 ey_top = ey + 10400 - 200
 
 epm_nets = {
-    1: "PL_D0", 2: "PL_D1", 3: "PL_D2", 4: "PL_D3", 5: "PL_D4", 6: "PL_D5", 7: "PL_D6", 8: "PL_D7",
-    9: "+3V3", 10: "GND", 11: "GND", 12: "CLK_50M", 13: "+3V3", 14: "CPLD_RST_N",
-    15: "PL_CMD0", 16: "PL_CMD1", 17: "PL_RD_N", 18: "PL_WR_N", 19: "PL_RDY",
-    20: "SRAM_CE_N", 21: "SRAM_OE_N", 22: "JTAG_TMS", 23: "JTAG_TDI", 24: "JTAG_TCK", 25: "JTAG_TDO",
-    26: "SRAM_WE_L_N", 27: "SRAM_WE_H_N", 28: "SRAM_DIR", 29: "SRAM_BUF_OE_N", 30: "SRAM_A17",
-    31: "+3V3", 32: "GND",
-    33: "SA16", 34: "SA14", 35: "SA12", 36: "SA7", 37: "SA6", 38: "SA5", 39: "SA4", 40: "SA3",
-    41: "SA2", 42: "SA1", 43: "SA0", 44: "SA10", 45: "+3V3", 46: "GND",
-    47: "SA11", 48: "SA9", 49: "SA8", 50: "SA13",
-    51: "SD7", 52: "SD6", 53: "SD5", 54: "SD4", 55: "SD3", 56: "SD2", 57: "SD1", 58: "SD0",
-    59: "+3V3", 60: "GND", 61: "SD15", 62: "SD14", 63: "+3V3", 64: "SD13", 65: "GND",
-    66: "SD12", 67: "SD11", 68: "SD10", 69: "SD9", 70: "SD8",
-    71: "EXP_AD0", 72: "EXP_AD1", 73: "EXP_AD2", 74: "EXP_AD3", 75: "EXP_AD4", 76: "EXP_AD5", 77: "EXP_AD6", 78: "EXP_AD7",
+    # Shared-Bus Expansion (23 pins: 5..1, 100..95, 92..81; pins 43/44 DEV_OE/DEV_CLRn skipped)
+    1: "EXP_AD4", 2: "EXP_AD3", 3: "EXP_AD2", 4: "EXP_AD1", 5: "EXP_AD0",
+    # SRAM Data HIGH (SD8..SD15: alternating DIP-32 left/right rows)
+    6: "SD12", 7: "SD11", 8: "SD13", 9: "+3V3", 10: "GND", 11: "GND", 12: "SD10", 13: "+3V3",
+    14: "SD14", 15: "SD9", 16: "SD15", 17: "SD8",
+    # SRAM Data LOW (SD0..SD7: alternating DIP-32 left/right rows)
+    18: "SD4", 19: "SD3", 20: "SD5", 21: "SD2", 22: "JTAG_TMS", 23: "JTAG_TDI", 24: "JTAG_TCK", 25: "JTAG_TDO",
+    26: "SD6", 27: "SD1", 28: "SD7", 29: "SD0",
+    # SRAM Address (18 pins: 53..47, 42..33, 30; skipping 46/45 pwr and 44/43 DEV_CLRn/DEV_OE)
+    30: "SA0", 31: "+3V3", 32: "GND", 33: "SA1",
+    34: "SA2", 35: "SA10", 36: "SA3", 37: "SA4", 38: "SA11", 39: "SA5",
+    40: "SA9", 41: "SA6", 42: "SA8", 43: None, 44: None, 45: "+3V3", 46: "GND",
+    47: "SA7", 48: "SA13", 49: "SA12", 50: "SA14", 51: "SA15", 52: "SA16", 53: "SRAM_A17",
+    # SRAM Control (6 pins: 54..58, 61)
+    54: "SRAM_BUF_OE_N", 55: "SRAM_DIR", 56: "SRAM_WE_H_N", 57: "SRAM_WE_L_N", 58: "SRAM_OE_N",
+    59: "+3V3", 60: "GND", 61: "SRAM_CE_N",
+    # RP2040 Side (pins 78 top -> 62 bottom, siding with MOD1 pins 1..19)
+    62: "CLK_50M", 63: "+3V3", 64: "CPLD_RST_N", 65: "GND",
+    66: "PL_RDY", 67: "PL_WR_N", 68: "PL_RD_N", 69: "PL_CMD1", 70: "PL_CMD0",
+    71: "PL_D7", 72: "PL_D6", 73: "PL_D5", 74: "PL_D4", 75: "PL_D3", 76: "PL_D2", 77: "PL_D1", 78: "PL_D0",
     79: "GND", 80: "+3V3",
-    81: "EXP_AD8", 82: "EXP_AD9", 83: "EXP_AD10", 84: "EXP_AD11", 85: "EXP_AD12", 86: "EXP_AD13", 87: "EXP_AD14", 88: "EXP_AD15",
-    89: "EXP_CTRL0", 90: "EXP_CTRL1", 91: "EXP_CTRL2", 92: "EXP_CTRL3", 93: "GND", 94: "+3V3",
-    95: "EXP_CTRL4", 96: "EXP_CTRL5", 97: "EXP_CTRL6", 98: "EXP_CTRL7", 99: "EXP_CTRL8", 100: "SA15",
+    81: "EXP_CTRL6", 82: "EXP_CTRL5", 83: "EXP_CTRL4", 84: "EXP_CTRL3", 85: "EXP_CTRL2",
+    86: "EXP_CTRL1", 87: "EXP_CTRL0", 88: "EXP_AD15", 89: "EXP_AD14",
+    90: "EXP_AD13", 91: "EXP_AD12", 92: "EXP_AD11", 93: "GND", 94: "+3V3",
+    95: "EXP_AD10", 96: "EXP_AD9", 97: "EXP_AD8", 98: "EXP_AD7", 99: "EXP_AD6", 100: "EXP_AD5",
 }
 for p in range(1, 51):
     s3.add_pin_stub(ex, ey_top - (p - 1) * 200, "left", epm_nets[p], 1400)
@@ -182,7 +190,7 @@ s3.add_component(kx, ky, "exp-bus-26p.sym", "J3", "EXP_BUS_26P")
 ky_top = ky + 3000 - 200
 for idx in range(13):
     s3.add_pin_stub(kx, ky_top - idx * 200, "left", f"EXP_AD{idx}", 700)
-exp_r_nets = ["EXP_AD13", "EXP_AD14", "EXP_AD15"] + [f"EXP_CTRL{i}" for i in range(9)] + ["GND"]
+exp_r_nets = ["EXP_AD13", "EXP_AD14", "EXP_AD15"] + [f"EXP_CTRL{i}" for i in range(7)] + [None, None, "GND"]
 for idx, net in enumerate(exp_r_nets):
     s3.add_pin_stub(kx + 2400, ky_top - idx * 200, "right", net, 700)
 s3.write("03-epm240-cpld.sch")

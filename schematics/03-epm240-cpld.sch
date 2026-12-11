@@ -13,42 +13,42 @@ value=EPM240T100C5N
 N 2600 12200 4000 12200 4
 {
 T 2650 12230 5 8 1 1 0 0 1
-netname=PL_D0
+netname=EXP_AD4
 }
 N 2600 12000 4000 12000 4
 {
 T 2650 12030 5 8 1 1 0 0 1
-netname=PL_D1
+netname=EXP_AD3
 }
 N 2600 11800 4000 11800 4
 {
 T 2650 11830 5 8 1 1 0 0 1
-netname=PL_D2
+netname=EXP_AD2
 }
 N 2600 11600 4000 11600 4
 {
 T 2650 11630 5 8 1 1 0 0 1
-netname=PL_D3
+netname=EXP_AD1
 }
 N 2600 11400 4000 11400 4
 {
 T 2650 11430 5 8 1 1 0 0 1
-netname=PL_D4
+netname=EXP_AD0
 }
 N 2600 11200 4000 11200 4
 {
 T 2650 11230 5 8 1 1 0 0 1
-netname=PL_D5
+netname=SD12
 }
 N 2600 11000 4000 11000 4
 {
 T 2650 11030 5 8 1 1 0 0 1
-netname=PL_D6
+netname=SD11
 }
 N 2600 10800 4000 10800 4
 {
 T 2650 10830 5 8 1 1 0 0 1
-netname=PL_D7
+netname=SD13
 }
 N 2600 10600 4000 10600 4
 {
@@ -68,7 +68,7 @@ netname=GND
 N 2600 10000 4000 10000 4
 {
 T 2650 10030 5 8 1 1 0 0 1
-netname=CLK_50M
+netname=SD10
 }
 N 2600 9800 4000 9800 4
 {
@@ -78,42 +78,42 @@ netname=+3V3
 N 2600 9600 4000 9600 4
 {
 T 2650 9630 5 8 1 1 0 0 1
-netname=CPLD_RST_N
+netname=SD14
 }
 N 2600 9400 4000 9400 4
 {
 T 2650 9430 5 8 1 1 0 0 1
-netname=PL_CMD0
+netname=SD9
 }
 N 2600 9200 4000 9200 4
 {
 T 2650 9230 5 8 1 1 0 0 1
-netname=PL_CMD1
+netname=SD15
 }
 N 2600 9000 4000 9000 4
 {
 T 2650 9030 5 8 1 1 0 0 1
-netname=PL_RD_N
+netname=SD8
 }
 N 2600 8800 4000 8800 4
 {
 T 2650 8830 5 8 1 1 0 0 1
-netname=PL_WR_N
+netname=SD4
 }
 N 2600 8600 4000 8600 4
 {
 T 2650 8630 5 8 1 1 0 0 1
-netname=PL_RDY
+netname=SD3
 }
 N 2600 8400 4000 8400 4
 {
 T 2650 8430 5 8 1 1 0 0 1
-netname=SRAM_CE_N
+netname=SD5
 }
 N 2600 8200 4000 8200 4
 {
 T 2650 8230 5 8 1 1 0 0 1
-netname=SRAM_OE_N
+netname=SD2
 }
 N 2600 8000 4000 8000 4
 {
@@ -138,27 +138,27 @@ netname=JTAG_TDO
 N 2600 7200 4000 7200 4
 {
 T 2650 7230 5 8 1 1 0 0 1
-netname=SRAM_WE_L_N
+netname=SD6
 }
 N 2600 7000 4000 7000 4
 {
 T 2650 7030 5 8 1 1 0 0 1
-netname=SRAM_WE_H_N
+netname=SD1
 }
 N 2600 6800 4000 6800 4
 {
 T 2650 6830 5 8 1 1 0 0 1
-netname=SRAM_DIR
+netname=SD7
 }
 N 2600 6600 4000 6600 4
 {
 T 2650 6630 5 8 1 1 0 0 1
-netname=SRAM_BUF_OE_N
+netname=SD0
 }
 N 2600 6400 4000 6400 4
 {
 T 2650 6430 5 8 1 1 0 0 1
-netname=SRAM_A17
+netname=SA0
 }
 N 2600 6200 4000 6200 4
 {
@@ -173,63 +173,55 @@ netname=GND
 N 2600 5800 4000 5800 4
 {
 T 2650 5830 5 8 1 1 0 0 1
-netname=SA16
+netname=SA1
 }
 N 2600 5600 4000 5600 4
 {
 T 2650 5630 5 8 1 1 0 0 1
-netname=SA14
+netname=SA2
 }
 N 2600 5400 4000 5400 4
 {
 T 2650 5430 5 8 1 1 0 0 1
-netname=SA12
+netname=SA10
 }
 N 2600 5200 4000 5200 4
 {
 T 2650 5230 5 8 1 1 0 0 1
-netname=SA7
+netname=SA3
 }
 N 2600 5000 4000 5000 4
 {
 T 2650 5030 5 8 1 1 0 0 1
-netname=SA6
+netname=SA4
 }
 N 2600 4800 4000 4800 4
 {
 T 2650 4830 5 8 1 1 0 0 1
-netname=SA5
+netname=SA11
 }
 N 2600 4600 4000 4600 4
 {
 T 2650 4630 5 8 1 1 0 0 1
-netname=SA4
+netname=SA5
 }
 N 2600 4400 4000 4400 4
 {
 T 2650 4430 5 8 1 1 0 0 1
-netname=SA3
+netname=SA9
 }
 N 2600 4200 4000 4200 4
 {
 T 2650 4230 5 8 1 1 0 0 1
-netname=SA2
+netname=SA6
 }
 N 2600 4000 4000 4000 4
 {
 T 2650 4030 5 8 1 1 0 0 1
-netname=SA1
+netname=SA8
 }
-N 2600 3800 4000 3800 4
-{
-T 2650 3830 5 8 1 1 0 0 1
-netname=SA0
-}
-N 2600 3600 4000 3600 4
-{
-T 2650 3630 5 8 1 1 0 0 1
-netname=SA10
-}
+C 3600 3700 1 0 0 nc-left-1.sym
+C 3600 3500 1 0 0 nc-left-1.sym
 N 2600 3400 4000 3400 4
 {
 T 2650 3430 5 8 1 1 0 0 1
@@ -243,62 +235,62 @@ netname=GND
 N 2600 3000 4000 3000 4
 {
 T 2650 3030 5 8 1 1 0 0 1
-netname=SA11
+netname=SA7
 }
 N 2600 2800 4000 2800 4
 {
 T 2650 2830 5 8 1 1 0 0 1
-netname=SA9
+netname=SA13
 }
 N 2600 2600 4000 2600 4
 {
 T 2650 2630 5 8 1 1 0 0 1
-netname=SA8
+netname=SA12
 }
 N 2600 2400 4000 2400 4
 {
 T 2650 2430 5 8 1 1 0 0 1
-netname=SA13
+netname=SA14
 }
 N 7200 12200 8400 12200 4
 {
 T 7250 12230 5 8 1 1 0 0 1
-netname=SD7
+netname=SA15
 }
 N 7200 12000 8400 12000 4
 {
 T 7250 12030 5 8 1 1 0 0 1
-netname=SD6
+netname=SA16
 }
 N 7200 11800 8400 11800 4
 {
 T 7250 11830 5 8 1 1 0 0 1
-netname=SD5
+netname=SRAM_A17
 }
 N 7200 11600 8400 11600 4
 {
 T 7250 11630 5 8 1 1 0 0 1
-netname=SD4
+netname=SRAM_BUF_OE_N
 }
 N 7200 11400 8400 11400 4
 {
 T 7250 11430 5 8 1 1 0 0 1
-netname=SD3
+netname=SRAM_DIR
 }
 N 7200 11200 8400 11200 4
 {
 T 7250 11230 5 8 1 1 0 0 1
-netname=SD2
+netname=SRAM_WE_H_N
 }
 N 7200 11000 8400 11000 4
 {
 T 7250 11030 5 8 1 1 0 0 1
-netname=SD1
+netname=SRAM_WE_L_N
 }
 N 7200 10800 8400 10800 4
 {
 T 7250 10830 5 8 1 1 0 0 1
-netname=SD0
+netname=SRAM_OE_N
 }
 N 7200 10600 8400 10600 4
 {
@@ -313,12 +305,12 @@ netname=GND
 N 7200 10200 8400 10200 4
 {
 T 7250 10230 5 8 1 1 0 0 1
-netname=SD15
+netname=SRAM_CE_N
 }
 N 7200 10000 8400 10000 4
 {
 T 7250 10030 5 8 1 1 0 0 1
-netname=SD14
+netname=CLK_50M
 }
 N 7200 9800 8400 9800 4
 {
@@ -328,7 +320,7 @@ netname=+3V3
 N 7200 9600 8400 9600 4
 {
 T 7250 9630 5 8 1 1 0 0 1
-netname=SD13
+netname=CPLD_RST_N
 }
 N 7200 9400 8400 9400 4
 {
@@ -338,67 +330,67 @@ netname=GND
 N 7200 9200 8400 9200 4
 {
 T 7250 9230 5 8 1 1 0 0 1
-netname=SD12
+netname=PL_RDY
 }
 N 7200 9000 8400 9000 4
 {
 T 7250 9030 5 8 1 1 0 0 1
-netname=SD11
+netname=PL_WR_N
 }
 N 7200 8800 8400 8800 4
 {
 T 7250 8830 5 8 1 1 0 0 1
-netname=SD10
+netname=PL_RD_N
 }
 N 7200 8600 8400 8600 4
 {
 T 7250 8630 5 8 1 1 0 0 1
-netname=SD9
+netname=PL_CMD1
 }
 N 7200 8400 8400 8400 4
 {
 T 7250 8430 5 8 1 1 0 0 1
-netname=SD8
+netname=PL_CMD0
 }
 N 7200 8200 8400 8200 4
 {
 T 7250 8230 5 8 1 1 0 0 1
-netname=EXP_AD0
+netname=PL_D7
 }
 N 7200 8000 8400 8000 4
 {
 T 7250 8030 5 8 1 1 0 0 1
-netname=EXP_AD1
+netname=PL_D6
 }
 N 7200 7800 8400 7800 4
 {
 T 7250 7830 5 8 1 1 0 0 1
-netname=EXP_AD2
+netname=PL_D5
 }
 N 7200 7600 8400 7600 4
 {
 T 7250 7630 5 8 1 1 0 0 1
-netname=EXP_AD3
+netname=PL_D4
 }
 N 7200 7400 8400 7400 4
 {
 T 7250 7430 5 8 1 1 0 0 1
-netname=EXP_AD4
+netname=PL_D3
 }
 N 7200 7200 8400 7200 4
 {
 T 7250 7230 5 8 1 1 0 0 1
-netname=EXP_AD5
+netname=PL_D2
 }
 N 7200 7000 8400 7000 4
 {
 T 7250 7030 5 8 1 1 0 0 1
-netname=EXP_AD6
+netname=PL_D1
 }
 N 7200 6800 8400 6800 4
 {
 T 7250 6830 5 8 1 1 0 0 1
-netname=EXP_AD7
+netname=PL_D0
 }
 N 7200 6600 8400 6600 4
 {
@@ -413,37 +405,37 @@ netname=+3V3
 N 7200 6200 8400 6200 4
 {
 T 7250 6230 5 8 1 1 0 0 1
-netname=EXP_AD8
+netname=EXP_CTRL6
 }
 N 7200 6000 8400 6000 4
 {
 T 7250 6030 5 8 1 1 0 0 1
-netname=EXP_AD9
+netname=EXP_CTRL5
 }
 N 7200 5800 8400 5800 4
 {
 T 7250 5830 5 8 1 1 0 0 1
-netname=EXP_AD10
+netname=EXP_CTRL4
 }
 N 7200 5600 8400 5600 4
 {
 T 7250 5630 5 8 1 1 0 0 1
-netname=EXP_AD11
+netname=EXP_CTRL3
 }
 N 7200 5400 8400 5400 4
 {
 T 7250 5430 5 8 1 1 0 0 1
-netname=EXP_AD12
+netname=EXP_CTRL2
 }
 N 7200 5200 8400 5200 4
 {
 T 7250 5230 5 8 1 1 0 0 1
-netname=EXP_AD13
+netname=EXP_CTRL1
 }
 N 7200 5000 8400 5000 4
 {
 T 7250 5030 5 8 1 1 0 0 1
-netname=EXP_AD14
+netname=EXP_CTRL0
 }
 N 7200 4800 8400 4800 4
 {
@@ -453,22 +445,22 @@ netname=EXP_AD15
 N 7200 4600 8400 4600 4
 {
 T 7250 4630 5 8 1 1 0 0 1
-netname=EXP_CTRL0
+netname=EXP_AD14
 }
 N 7200 4400 8400 4400 4
 {
 T 7250 4430 5 8 1 1 0 0 1
-netname=EXP_CTRL1
+netname=EXP_AD13
 }
 N 7200 4200 8400 4200 4
 {
 T 7250 4230 5 8 1 1 0 0 1
-netname=EXP_CTRL2
+netname=EXP_AD12
 }
 N 7200 4000 8400 4000 4
 {
 T 7250 4030 5 8 1 1 0 0 1
-netname=EXP_CTRL3
+netname=EXP_AD11
 }
 N 7200 3800 8400 3800 4
 {
@@ -483,32 +475,32 @@ netname=+3V3
 N 7200 3400 8400 3400 4
 {
 T 7250 3430 5 8 1 1 0 0 1
-netname=EXP_CTRL4
+netname=EXP_AD10
 }
 N 7200 3200 8400 3200 4
 {
 T 7250 3230 5 8 1 1 0 0 1
-netname=EXP_CTRL5
+netname=EXP_AD9
 }
 N 7200 3000 8400 3000 4
 {
 T 7250 3030 5 8 1 1 0 0 1
-netname=EXP_CTRL6
+netname=EXP_AD8
 }
 N 7200 2800 8400 2800 4
 {
 T 7250 2830 5 8 1 1 0 0 1
-netname=EXP_CTRL7
+netname=EXP_AD7
 }
 N 7200 2600 8400 2600 4
 {
 T 7250 2630 5 8 1 1 0 0 1
-netname=EXP_CTRL8
+netname=EXP_AD6
 }
 N 7200 2400 8400 2400 4
 {
 T 7250 2430 5 8 1 1 0 0 1
-netname=SA15
+netname=EXP_AD5
 }
 C 11500 10000 1 0 0 jtag-10p.sym
 {
@@ -677,16 +669,8 @@ N 13900 5500 14600 5500 4
 T 13950 5530 5 8 1 1 0 0 1
 netname=EXP_CTRL6
 }
-N 13900 5300 14600 5300 4
-{
-T 13950 5330 5 8 1 1 0 0 1
-netname=EXP_CTRL7
-}
-N 13900 5100 14600 5100 4
-{
-T 13950 5130 5 8 1 1 0 0 1
-netname=EXP_CTRL8
-}
+C 13900 5200 1 0 0 nc-right-1.sym
+C 13900 5000 1 0 0 nc-right-1.sym
 N 13900 4900 14600 4900 4
 {
 T 13950 4930 5 8 1 1 0 0 1

@@ -61,19 +61,19 @@ begin netlist v1 netlist
 	device J1 POWER_JACK_RA722PC
 	value J1 BARREL_5V
 
-	footprint J2 connector(2,\ 5)
+	footprint J2 HDR_2X5_IDC.fp
 	device J2 ALTERA_JTAG_10P
 	value J2 ALTERA_JTAG_10P
 
-	footprint J3 connector(2,\ 13)
+	footprint J3 HDR_2X13_IDC.fp
 	device J3 EXP_BUS_26P
 	value J3 EXP_BUS_26P
 
-	footprint J4 connector(2,\ 5)
+	footprint J4 HDR_2X5_IDC.fp
 	device J4 RS232_10P
 	value J4 RS232_UART0
 
-	footprint J5 connector(2,\ 5)
+	footprint J5 HDR_2X5_IDC.fp
 	device J5 RS232_10P
 	value J5 RS232_UART1
 
@@ -180,87 +180,81 @@ begin netlist v1 netlist
 	conn C2_P U7 4
 
 	conn CLK_50M MOD1 27
-	conn CLK_50M U1 12
+	conn CLK_50M U1 62
 
 	conn CPLD_RST_N C5 1
 	conn CPLD_RST_N MOD1 17
 	conn CPLD_RST_N R1 2
-	conn CPLD_RST_N U1 14
+	conn CPLD_RST_N U1 64
 
 	conn EXP_AD0 J3 1
-	conn EXP_AD0 U1 71
+	conn EXP_AD0 U1 5
 
 	conn EXP_AD1 J3 2
-	conn EXP_AD1 U1 72
+	conn EXP_AD1 U1 4
 
 	conn EXP_AD2 J3 3
-	conn EXP_AD2 U1 73
+	conn EXP_AD2 U1 3
 
 	conn EXP_AD3 J3 4
-	conn EXP_AD3 U1 74
+	conn EXP_AD3 U1 2
 
 	conn EXP_AD4 J3 5
-	conn EXP_AD4 U1 75
+	conn EXP_AD4 U1 1
 
 	conn EXP_AD5 J3 6
-	conn EXP_AD5 U1 76
+	conn EXP_AD5 U1 100
 
 	conn EXP_AD6 J3 7
-	conn EXP_AD6 U1 77
+	conn EXP_AD6 U1 99
 
 	conn EXP_AD7 J3 8
-	conn EXP_AD7 U1 78
+	conn EXP_AD7 U1 98
 
 	conn EXP_AD8 J3 9
-	conn EXP_AD8 U1 81
+	conn EXP_AD8 U1 97
 
 	conn EXP_AD9 J3 10
-	conn EXP_AD9 U1 82
+	conn EXP_AD9 U1 96
 
 	conn EXP_AD10 J3 11
-	conn EXP_AD10 U1 83
+	conn EXP_AD10 U1 95
 
 	conn EXP_AD11 J3 12
-	conn EXP_AD11 U1 84
+	conn EXP_AD11 U1 92
 
 	conn EXP_AD12 J3 13
-	conn EXP_AD12 U1 85
+	conn EXP_AD12 U1 91
 
 	conn EXP_AD13 J3 14
-	conn EXP_AD13 U1 86
+	conn EXP_AD13 U1 90
 
 	conn EXP_AD14 J3 15
-	conn EXP_AD14 U1 87
+	conn EXP_AD14 U1 89
 
 	conn EXP_AD15 J3 16
 	conn EXP_AD15 U1 88
 
 	conn EXP_CTRL0 J3 17
-	conn EXP_CTRL0 U1 89
+	conn EXP_CTRL0 U1 87
 
 	conn EXP_CTRL1 J3 18
-	conn EXP_CTRL1 U1 90
+	conn EXP_CTRL1 U1 86
 
 	conn EXP_CTRL2 J3 19
-	conn EXP_CTRL2 U1 91
+	conn EXP_CTRL2 U1 85
 
 	conn EXP_CTRL3 J3 20
-	conn EXP_CTRL3 U1 92
+	conn EXP_CTRL3 U1 84
 
 	conn EXP_CTRL4 J3 21
-	conn EXP_CTRL4 U1 95
+	conn EXP_CTRL4 U1 83
 
 	conn EXP_CTRL5 J3 22
-	conn EXP_CTRL5 U1 96
+	conn EXP_CTRL5 U1 82
 
 	conn EXP_CTRL6 J3 23
-	conn EXP_CTRL6 U1 97
-
-	conn EXP_CTRL7 J3 24
-	conn EXP_CTRL7 U1 98
-
-	conn EXP_CTRL8 J3 25
-	conn EXP_CTRL8 U1 99
+	conn EXP_CTRL6 U1 81
 
 	conn GND C1 2
 	conn GND C2 2
@@ -324,43 +318,43 @@ begin netlist v1 netlist
 	conn MEM_512K_DET R4 2
 
 	conn PL_CMD0 MOD1 11
-	conn PL_CMD0 U1 15
+	conn PL_CMD0 U1 70
 
 	conn PL_CMD1 MOD1 12
-	conn PL_CMD1 U1 16
+	conn PL_CMD1 U1 69
 
 	conn PL_D0 MOD1 1
-	conn PL_D0 U1 1
+	conn PL_D0 U1 78
 
 	conn PL_D1 MOD1 2
-	conn PL_D1 U1 2
+	conn PL_D1 U1 77
 
 	conn PL_D2 MOD1 4
-	conn PL_D2 U1 3
+	conn PL_D2 U1 76
 
 	conn PL_D3 MOD1 5
-	conn PL_D3 U1 4
+	conn PL_D3 U1 75
 
 	conn PL_D4 MOD1 6
-	conn PL_D4 U1 5
+	conn PL_D4 U1 74
 
 	conn PL_D5 MOD1 7
-	conn PL_D5 U1 6
+	conn PL_D5 U1 73
 
 	conn PL_D6 MOD1 9
-	conn PL_D6 U1 7
+	conn PL_D6 U1 72
 
 	conn PL_D7 MOD1 10
-	conn PL_D7 U1 8
+	conn PL_D7 U1 71
 
 	conn PL_RDY MOD1 16
-	conn PL_RDY U1 19
+	conn PL_RDY U1 66
 
 	conn PL_RD_N MOD1 14
-	conn PL_RD_N U1 17
+	conn PL_RD_N U1 68
 
 	conn PL_WR_N MOD1 15
-	conn PL_WR_N U1 18
+	conn PL_WR_N U1 67
 
 	conn RS232_DCD0 J4 1
 	conn RS232_DCD0 J4 4
@@ -390,131 +384,131 @@ begin netlist v1 netlist
 	conn RS232_TX1 J5 3
 	conn RS232_TX1 U7 7
 
-	conn SA0 U1 43
+	conn SA0 U1 30
 	conn SA0 U2 12
 	conn SA0 U3 12
 
-	conn SA1 U1 42
+	conn SA1 U1 33
 	conn SA1 U2 11
 	conn SA1 U3 11
 
-	conn SA2 U1 41
+	conn SA2 U1 34
 	conn SA2 U2 10
 	conn SA2 U3 10
 
-	conn SA3 U1 40
+	conn SA3 U1 36
 	conn SA3 U2 9
 	conn SA3 U3 9
 
-	conn SA4 U1 39
+	conn SA4 U1 37
 	conn SA4 U2 8
 	conn SA4 U3 8
 
-	conn SA5 U1 38
+	conn SA5 U1 39
 	conn SA5 U2 7
 	conn SA5 U3 7
 
-	conn SA6 U1 37
+	conn SA6 U1 41
 	conn SA6 U2 6
 	conn SA6 U3 6
 
-	conn SA7 U1 36
+	conn SA7 U1 47
 	conn SA7 U2 5
 	conn SA7 U3 5
 
-	conn SA8 U1 49
+	conn SA8 U1 42
 	conn SA8 U2 27
 	conn SA8 U3 27
 
-	conn SA9 U1 48
+	conn SA9 U1 40
 	conn SA9 U2 26
 	conn SA9 U3 26
 
-	conn SA10 U1 44
+	conn SA10 U1 35
 	conn SA10 U2 23
 	conn SA10 U3 23
 
-	conn SA11 U1 47
+	conn SA11 U1 38
 	conn SA11 U2 25
 	conn SA11 U3 25
 
-	conn SA12 U1 35
+	conn SA12 U1 49
 	conn SA12 U2 4
 	conn SA12 U3 4
 
-	conn SA13 U1 50
+	conn SA13 U1 48
 	conn SA13 U2 28
 	conn SA13 U3 28
 
-	conn SA14 U1 34
+	conn SA14 U1 50
 	conn SA14 U2 3
 	conn SA14 U3 3
 
-	conn SA15 U1 100
+	conn SA15 U1 51
 	conn SA15 U2 31
 	conn SA15 U3 31
 
-	conn SA16 U1 33
+	conn SA16 U1 52
 	conn SA16 U2 2
 	conn SA16 U3 2
 
-	conn SD0 U1 58
+	conn SD0 U1 29
 	conn SD0 U4 21
 
-	conn SD1 U1 57
+	conn SD1 U1 27
 	conn SD1 U4 20
 
-	conn SD2 U1 56
+	conn SD2 U1 21
 	conn SD2 U4 19
 
-	conn SD3 U1 55
+	conn SD3 U1 19
 	conn SD3 U4 18
 
-	conn SD4 U1 54
+	conn SD4 U1 18
 	conn SD4 U4 17
 
-	conn SD5 U1 53
+	conn SD5 U1 20
 	conn SD5 U4 16
 
-	conn SD6 U1 52
+	conn SD6 U1 26
 	conn SD6 U4 15
 
-	conn SD7 U1 51
+	conn SD7 U1 28
 	conn SD7 U4 14
 
-	conn SD8 U1 70
+	conn SD8 U1 17
 	conn SD8 U6 21
 
-	conn SD9 U1 69
+	conn SD9 U1 15
 	conn SD9 U6 20
 
-	conn SD10 U1 68
+	conn SD10 U1 12
 	conn SD10 U6 19
 
-	conn SD11 U1 67
+	conn SD11 U1 7
 	conn SD11 U6 18
 
-	conn SD12 U1 66
+	conn SD12 U1 6
 	conn SD12 U6 17
 
-	conn SD13 U1 64
+	conn SD13 U1 8
 	conn SD13 U6 16
 
-	conn SD14 U1 62
+	conn SD14 U1 14
 	conn SD14 U6 15
 
-	conn SD15 U1 61
+	conn SD15 U1 16
 	conn SD15 U6 14
 
-	conn SRAM_A17 U1 30
+	conn SRAM_A17 U1 53
 	conn SRAM_A17 U2 1
 	conn SRAM_A17 U3 1
 
-	conn SRAM_BUF_OE_N U1 29
+	conn SRAM_BUF_OE_N U1 54
 	conn SRAM_BUF_OE_N U4 22
 	conn SRAM_BUF_OE_N U6 22
 
-	conn SRAM_CE_N U1 20
+	conn SRAM_CE_N U1 61
 	conn SRAM_CE_N U2 22
 	conn SRAM_CE_N U3 22
 
@@ -566,11 +560,11 @@ begin netlist v1 netlist
 	conn SRAM_D5V_L7 U2 21
 	conn SRAM_D5V_L7 U4 10
 
-	conn SRAM_DIR U1 28
+	conn SRAM_DIR U1 55
 	conn SRAM_DIR U4 2
 	conn SRAM_DIR U6 2
 
-	conn SRAM_OE_N U1 21
+	conn SRAM_OE_N U1 58
 	conn SRAM_OE_N U2 24
 	conn SRAM_OE_N U3 24
 
@@ -584,10 +578,10 @@ begin netlist v1 netlist
 	conn SRAM_VDD U2 32
 	conn SRAM_VDD U3 32
 
-	conn SRAM_WE_H_N U1 27
+	conn SRAM_WE_H_N U1 56
 	conn SRAM_WE_H_N U3 29
 
-	conn SRAM_WE_L_N U1 26
+	conn SRAM_WE_L_N U1 57
 	conn SRAM_WE_L_N U2 29
 
 	conn UART0_DCD D3 2

@@ -32,3 +32,13 @@ simulation/modelsim/
 *#
 *.sch~
 *.sym~
+
+# Entire local Quartus workspace (including project/settings files)
+/hdl/quartus/
+
+# PCB backup and temporary/work files; keep .rp and .tdx design files
+/pcb/*.backup
+/pcb/*.bak
+/pcb/*.tmp
+/pcb/*.lock
+/pcb/*~

@@ -43,3 +43,35 @@ lines += [
 with open(FP_PATH, "w", encoding="utf-8") as f:
     f.write("\n".join(lines) + "\n")
 print(f"Wrote {FP_PATH}")
+
+
+def write_idc_header(filename, rows, desc):
+    """Write a 2xN 100-mil IDC header footprint with side-by-side (1,2 / 3,4 / ...) numbering."""
+    fp_path = os.path.join(ROOT, "footprints", filename)
+    out = [
+        f'Element["" "{desc}" "J?" "{filename}" 0 0 0 -10000 0 100 ""]',
+        "(",
+    ]
+    for r in range(rows):
+        y = r * 10000
+        p_odd = 2 * r + 1
+        p_even = 2 * r + 2
+        fl_odd = '"square"' if p_odd == 1 else '""'
+        out.append(f'    Pin[0 {y} 6200 2000 6800 3800 "{p_odd}" "{p_odd}" {fl_odd}]')
+        out.append(f'    Pin[10000 {y} 6200 2000 6800 3800 "{p_even}" "{p_even}" ""]')
+    ymax = (rows - 1) * 10000 + 5000
+    out += [
+        "    ElementLine[-5000 -5000 15000 -5000 1000]",
+        f"    ElementLine[15000 -5000 15000 {ymax} 1000]",
+        f"    ElementLine[15000 {ymax} -5000 {ymax} 1000]",
+        f"    ElementLine[-5000 {ymax} -5000 -5000 1000]",
+        ")",
+    ]
+    with open(fp_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
+    print(f"Wrote {fp_path}")
+
+
+write_idc_header("HDR_2X5_IDC.fp", 5, "2x5 100-mil IDC Header (side-by-side 1..10)")
+write_idc_header("HDR_2X13_IDC.fp", 13, "2x13 100-mil IDC Header (side-by-side 1..26)")
+
