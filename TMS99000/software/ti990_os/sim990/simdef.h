@@ -470,6 +470,13 @@ typedef struct
    int outchar;
    int cbreak;
    int intenabled;
+#ifdef SIM990_LP01_CANDIDATE
+   /* Candidate-only per-device state; absent from default build ABI. */
+   struct {
+      unsigned data, width, valid, armed, busy, pending, servicing, fault;
+      unsigned long generation, serviced, accepted;
+   } lp01;
+#endif
    int viewndx;
    uint16 devaddr;
    uint16 cdevaddr;

@@ -566,6 +566,10 @@ chkinterrupt (uint16 lvl)
 * NOTE: Depending on the system the sleep time can vary widely.
 ***************************************************************************/
 
+#ifdef SIM990_LP01_CANDIDATE
+#include "simlp01_candidate.h"
+#endif
+
 void
 smallsleep (long Usec)
 {
@@ -1252,6 +1256,10 @@ setbitone (uint16 inst)
       break;
 
    case PRINTER:
+#ifdef SIM990_LP01_CANDIDATE
+      lp01_sbo(dev, disp);
+      break;
+#endif
 #ifdef DEBUGPRINTER
       fprintf (stderr, "CRU %04X SBO %d\n", devaddr, disp);
 #endif
@@ -1485,6 +1493,10 @@ setbitzero (uint16 inst)
       break;
 
    case PRINTER:
+#ifdef SIM990_LP01_CANDIDATE
+      lp01_sbz(dev, disp);
+      break;
+#endif
 #ifdef DEBUGPRINTER
       fprintf (stderr, "CRU %04X SBZ %d\n", devaddr, disp);
 #endif
@@ -1755,6 +1767,14 @@ testbit (uint16 inst)
       break;
 
    case PRINTER:
+#ifdef SIM990_LP01_CANDIDATE
+      if(disp==13) {
+         if(dev->lp01.busy || dev->lp01.fault) SET_EQ;
+         else CLR_EQ;
+      } else if(disp==11 || disp==14) SET_EQ;
+      else CLR_EQ;
+      break;
+#endif
 #ifdef DEBUGPRINTER
       fprintf (stderr, "CRU %04X TB %d", devaddr, disp);
 #endif
@@ -1916,6 +1936,10 @@ loadcru (uint16 inst, uint16 dat)
    switch (dev->type)
    {
    case PRINTER:
+#ifdef SIM990_LP01_CANDIDATE
+      lp01_ldcr(dev, cnt, dat);
+      break;
+#endif
       /*
       ** If count == 0, then check for control bits.
       */
@@ -2768,6 +2792,9 @@ checkinterrupts (void)
 	       opc = pcreg;
 	       owp = wpreg;
 	       clrinterrupt (i);
+#ifdef SIM990_LP01_CANDIDATE
+               lp01_irq_taken(i);
+#endif
 	       SET_MASK (i-1);
 	       CLR_NONPRV;
 	       CLR_MAP;
