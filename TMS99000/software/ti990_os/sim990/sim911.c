@@ -830,17 +830,21 @@ v911setz (Device *dev, uint8 disp)
 void
 v911tb (Device *dev, uint8 disp)
 {
+   /* Preserve the legacy base/control-alias interface for existing callers. */
+   if (dev->cdevaddr == R12) disp += 8;
+   v911tb_bit (dev, disp);
+}
+
+/* Canonical 0..15 device-relative bit; independent of the guest's R12 alias. */
+void
+v911tb_bit (Device *dev, uint8 disp)
+{
 
 #ifdef DEBUG911CRU
-   fprintf (stderr, "CRU %04X TB %d", R12, disp);
+   fprintf (stderr, "CRU %04X TB bit %d", R12, disp);
 #endif
 
    CLR_EQ;
-   if (dev->cdevaddr == R12)
-   {
-      disp += 8;
-   }
-
    if (dev->info.vdtinfo.wrdsel == 0)
    {
       switch (disp)

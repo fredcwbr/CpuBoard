@@ -1662,6 +1662,30 @@ testbit (uint16 inst)
    }
 
    /*
+   ** A 911 TB operand may address any bit in its 16-bit CRU window.
+   ** Resolve the effective bit address, not just an exact R12 base/control
+   ** alias. Keep guest R12 unchanged and pass a canonical bit to the driver.
+   ** Other device types retain the existing dispatch below.
+   */
+   {
+      uint16 bitaddr;
+      uint16 bitoff;
+      int v;
+
+      bitaddr = (uint16)((R12 + 2 * (int)(int8)(inst & 0xFF)) & 0xFFFE);
+      for (v = 0; v < devcnt; v++)
+      {
+         if (devices[v].type != VDT911 || devices[v].fd == NULL) continue;
+         bitoff = (uint16)(bitaddr - devices[v].devaddr);
+         if (bitoff < 0x20 && !(bitoff & 1))
+         {
+            v911tb_bit (&devices[v], (uint8)(bitoff >> 1));
+            return;
+         }
+      }
+   }
+
+   /*
    ** Peripheral device
    */
 

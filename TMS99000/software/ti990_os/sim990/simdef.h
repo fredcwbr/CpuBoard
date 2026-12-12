@@ -576,6 +576,7 @@ extern void v911start (Device *);
 extern void v911seto (Device *, uint8);
 extern void v911setz (Device *, uint8);
 extern void v911tb (Device *, uint8);
+extern void v911tb_bit (Device *, uint8);
 extern void v911ldcr (Device *, uint16, uint16);
 extern uint16 v911stcr (Device *, uint16);
 
