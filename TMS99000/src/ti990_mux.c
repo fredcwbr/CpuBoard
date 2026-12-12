@@ -174,10 +174,9 @@ uint8_t ti990_mux_cru_read(void *ctx, uint16_t bit_addr) {
         }
         if (!v->wrdsel) {
             if (off < 8u) {
-                uint8_t sc = (v->cursor < 1920u) ? v->screen[v->cursor] : (uint8_t)' ';
-                uint8_t bit = (uint8_t)((sc >> off) & 1u);
-                if (off == 6u) v->cursor = (uint16_t)((v->cursor + 1u) % 1920u);
-                return bit;
+                uint8_t sc = (v->cursor < TI990_V911_RAM_CELLS)
+                    ? v->screen[v->cursor] : (uint8_t)' ';
+                return (uint8_t)((sc >> off) & 1u); /* Readback has no cursor side effect. */
             }
             if (off < 15u) return (uint8_t)((v->inchar >> (off - 8u)) & 1u);
         } else {
@@ -241,10 +240,18 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
                 if (val) v->outchar |= (uint8_t)(1u << off);
                 else     v->outchar &= (uint8_t)~(1u << off);
             }
-            if (off == 6u || (off == 10u && val != 0u)) {
-                if (v->cursor != v->last_cursor && v->cursor < 1920u) {
-                    unsigned row = (unsigned)(v->cursor / 80u) + 1u;
-                    unsigned col = (unsigned)(v->cursor % 80u) + 1u;
+            /* TI-911: data load, display strobe, and cursor motion are separate.
+             * Behavior reference: Dave Pitts's bundled sim911.c / simdef.h.
+             * AI-assisted correction: Academia Co-scientist / Academia.edu;
+             * model/environment and validation limits are recorded in the notes.
+             */
+            if (off == 8u) { /* Both SBO 8 and SBZ 8 strobe the output latch. */
+                uint8_t ch = (uint8_t)(v->outchar & 0x7Fu);
+                uint8_t disp = (ch >= 0x20u && ch <= 0x7Eu) ? ch : (uint8_t)' ';
+                if (v->cursor < TI990_V911_RAM_CELLS) v->screen[v->cursor] = disp;
+                if (v->cursor < TI990_V911_VISIBLE) {
+                    unsigned row = (unsigned)(v->cursor / TI990_V911_COLS) + 1u;
+                    unsigned col = (unsigned)(v->cursor % TI990_V911_COLS) + 1u;
                     char esc[16];
                     int n = 0;
                     esc[n++] = '\x1b'; esc[n++] = '[';
@@ -254,19 +261,21 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
                     if (col >= 10u) esc[n++] = (char)('0' + (col / 10u));
                     esc[n++] = (char)('0' + (col % 10u));
                     esc[n++] = 'H';
+                    /* Always position before a glyph: also cancels VT delayed
+                     * autowrap after column 80, including the bottom-right cell.
+                     */
                     for (int k = 0; k < n; k++) mux_chan_tx(&m->ch[ch_id], (uint8_t)esc[k]);
+                    mux_chan_tx(&m->ch[ch_id], disp);
                 }
-                uint8_t disp;
-                if (off == 10u) {
-                    disp = (uint8_t)' '; /* TI-911 CRU bit 10 (wrdsel=0): erase char & advance */
-                } else {
-                    uint8_t ch = (uint8_t)(v->outchar & 0x7Fu);
-                    disp = (ch >= 0x20u && ch <= 0x7Eu) ? ch : (uint8_t)' ';
-                }
-                if (v->cursor < 1920u) v->screen[v->cursor] = disp;
-                mux_chan_tx(&m->ch[ch_id], disp);
-                v->cursor = (uint16_t)((v->cursor + 1u) % 1920u);
-                v->last_cursor = v->cursor;
+                v->last_cursor = 0xFFFFu; /* No host-position cache assumptions. */
+            } else if (off == 10u) {
+                /* Eleven-bit cursor: set decrements, reset increments.
+                 * 1920..2047 are valid RAM addresses, but are not visible.
+                 */
+                v->cursor = val
+                    ? (uint16_t)((v->cursor - 1u) & (TI990_V911_RAM_CELLS - 1u))
+                    : (uint16_t)((v->cursor + 1u) & (TI990_V911_RAM_CELLS - 1u));
+                v->last_cursor = 0xFFFFu;
             }
         } else if (off <= 10u) {
             if (val) v->cursor |= (uint16_t)(1u << off);

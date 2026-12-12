@@ -24,6 +24,10 @@
 
 #define TI990_MUX_CHANNELS     10u      /* Ch 0=Panel, Ch 1..4=ST01..ST04 (911), Ch 5..8=ST05..ST08 (EIA), Ch 9=LP01 */
 #define TI990_V911_COUNT       4u       /* Active TI-911 VDTs (ST01..ST04 on Ch 1..4, CRU 0x0100..0x0160) */
+#define TI990_V911_COLS        80u
+#define TI990_V911_ROWS        24u
+#define TI990_V911_VISIBLE    (TI990_V911_COLS * TI990_V911_ROWS)
+#define TI990_V911_RAM_CELLS   2048u    /* 11-bit address space; last 128 cells are not displayed */
 #define TI990_LP01_CHANNEL     9u       /* LP01 Line Printer on Ch 9 (/tmp/ti990_tty9) */
 #define TI990_MUX_RX_BUF_SIZE  64u
 #define TI990_MUX_ESC          0x1Du
@@ -49,7 +53,7 @@ typedef struct ti990_v911 {
     uint16_t            last_cursor;
     uint8_t             outchar;
     uint8_t             inchar;
-    uint8_t             screen[1920];
+    uint8_t             screen[TI990_V911_RAM_CELLS];
     bool                kb_ready;
     bool                stcr_seq;
 } ti990_v911_t;
