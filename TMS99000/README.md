@@ -1,0 +1,102 @@
+# myTI990 — RP2040 emulator and workstation tools
+
+**Status: alpha; context consolidated December 12, 2026.** myTI990 is the TI-990-oriented implementation within [CpuBoard](https://github.com/fredcwbr/CpuBoard). Its purpose is practical use of the historical environment, not a claim of cycle accuracy, complete instruction coverage, or certified TI-990/10A equivalence.
+
+This is the canonical README for the **`TMS99000/` project directory**, not a replacement for the surrounding CpuBoard repository's top-level README. Use [NOTES.md](NOTES.md) for development decisions and evidence limits, and [CHANGELOG.md](CHANGELOG.md) for the consolidated history. Older task-specific READMEs and changelogs are superseded as current context; unique source/evidence reports need not be deleted.
+
+## Current operating milestone
+
+The user supplied a successful corrective RP2040 build and subsequently reported reliable VDT operation and resumed REGEN. That is an operating milestone, **not guaranteed regression validation**. Complete COBOL, BASIC, and FORTRAN Hello World sessions, TTY readiness, DOCS execution, and complete regenerated-system installation are not established by this record.
+
+A separate XMA/ALGS background-dispatch investigation remains unresolved. **Do not reset, reflash, or remove the SD merely to consolidate documentation or commit source.**
+
+Production removal of temporary CRU tracing is prepared and host-tested in a separate delivery project. Its application to the current workstation checkout, new target build, and main-development integration have not been verified here. Documentation consolidation alone does not remove instrumentation from the running firmware.
+
+## Implementation scope
+
+- C instruction interpreter with memory-backed workspace registers (`PC`, `WP`, `ST`, and sixteen workspace registers), guest big-endian word access, and callback-based memory and CRU I/O.
+- Source paths for dual-operand word/byte moves, arithmetic, compares and logical operations; the four addressing modes; branches, shifts and immediates; single-operand/workspace operations; `COC`, `CZC`, `XOR`, `XOP`, and unsigned `MPY`/`DIV`.
+- TMS99000-related extension paths named in the original project overview: signed `MPYS`/`DIVS`, `BLSK`, `BIND`, `LST`, `LWP`, `LDS`/`LDD`, supervisor/user privilege handling, and MID trapping. These are implementation-scope descriptions, not exhaustive test results. Source names such as TMS99105A, TMS99110A, and TI-990/10A do not make the processors interchangeable.
+- CRU operations `SBO`, `SBZ`, `TB`, `LDCR`, and `STCR`; a TMS9902-inspired UART; memory mapping; DS10-oriented disk emulation; RTC services; and RP2040 storage integration.
+- A resident 192 KiB guest-memory buffer in the inspected RP2040 platform, with optional SD-backed paging. Resource descriptions are snapshot-specific; they are not runtime-free-memory measurements.
+- The original monitor provides register/workspace inspection, examine/deposit, stepping, run/reset, and other platform controls. Architectural traps and this monitor/panel route are **not** disposable tracing instrumentation.
+
+The original README's “clean-room” and “full ISA” claims are not retained as verified findings. Its zero-allocation description concerned the C softCPU; it must not be generalized to the C/Python/recorder system, and no new allocation audit was performed for this consolidation. See the provenance and attribution discussion in [NOTES.md](NOTES.md).
+
+## Build and test
+
+Run these commands from the actual `TMS99000/` directory. Host testing and RP2040 firmware building are different operations.
+
+### Native host
+
+```bash
+make -B test
+./tms99000_test --mon
+```
+
+The retained Makefile uses C99 and warnings as errors. Its self-tests are selected synthetic checks, not a DOCS run or hardware certification.
+
+### RP2040 / Pico SDK
+
+With the Pico SDK and ARM toolchain configured:
+
+```bash
+# Configure only if this build directory is not already configured.
+cmake -S . -B build
+cmake --build build --target tms99000_rp2040 -j4
+arm-none-eabi-size build/tms99000_rp2040.elf
+```
+
+The inspected CMake project selects C11 and produces the target ELF and UF2 under `build/`. A successful build does not establish runtime SRAM margin. Building does not require flashing; deployment restarts the emulator and must respect the live guest/storage state.
+
+### Host mux regression tests
+
+For the checkout containing the passive-recorder and inspector updates:
+
+```bash
+python3 -m unittest discover -s tests -p 'test*.py' -v
+```
+
+The recorded combined suite has 30 Python host tests: the original 24 recorder/PTY tests plus six inspector tests. This is historical validation of identified updates, not a fresh run against an unseen current HEAD. Firmware corrective/cleanup test counts are separate; see [CHANGELOG.md](CHANGELOG.md).
+
+## Workstation routing and optional USB recording
+
+The mux is the **single owner** of the RP2040 USB connection. Terminal and panel clients use its per-channel PTYs. Reuse already-running processes rather than creating competing readers.
+
+```bash
+python3 tools/ti990_mux.py --port /dev/ttyACM0 --channels 10 --gui
+python3 tools/ti990_term.py --port /tmp/ti990_tty1
+python3 tools/ti990_panel.py --port /tmp/ti990_tty0 --lp-port /tmp/ti990_tty9
+```
+
+These represent separate processes/terminals, not commands to start twice over an existing session. The terminal is the TI terminal client/emulator; the panel controls/interfaces the TI-990/10A machine. `tmux` can arrange clients but does not replace the USB demultiplexer.
+
+To start a new mux with passive recording deliberately enabled, use this **instead of** the first command above:
+
+```bash
+python3 tools/ti990_mux.py --port /dev/ttyACM0 --channels 10 --gui \
+    --mirror --mirror-dir "$HOME/myti990-usb-mirror"
+```
+
+Recording is opt-in. It observes USB RX and host-OS-accepted TX as binary-safe JSONL with offsets, timestamps, event ordering, rotated segments, and integrity manifests. GUI **Flush & rotate**, or `SIGUSR1` for the headless recorder, requests rotation without sending guest commands or resetting USB. Host write acceptance is not firmware acknowledgment or guest success. Loss/error conditions are reported rather than silently treated as complete sessions.
+
+The inspector now receives GUI screen traffic independently of `--ti911`. **Do not add `--ti911` merely to activate the inspector.** Translation-off PTY bytes remain unchanged. Headless raw mode, explicit translation, panel passthrough, and recorder accounting retain their separate behavior. A newly started inspector needs fresh screen traffic; it does not replay prior captures.
+
+## Corrected VDT behavior
+
+The firmware correction separates character loading, display readback, display strobing, and cursor movement:
+
+- LDCR loads the output latch; it does not immediately write or advance.
+- STCR reads the old addressed display cell without moving the cursor or destroying the output latch.
+- Either value written to bit 8 strobes the latch without advancing.
+- In data mode, set bit 10 decrements; reset bit 10 increments.
+- The cursor addresses **2048 logical cells**; only **1920** are visible. Hidden cells retain data without invalid ANSI positions. Decrementing 1920 reaches visible cell 1919.
+- Visible strobes explicitly position the ANSI host before the glyph to avoid stale cursor-cache and delayed-autowrap assumptions.
+
+The chosen wrap is modulo 2048; it is not blind duplication of the Dave Pitts reference's extra sentinel/guard storage. Full TI-911 conformance is not claimed.
+
+## Attribution, references, and AI assistance
+
+Credit **Dave Pitts** for the TI-990 emulator/reference work, including bundled `sim990/sim911.c` and `sim990/simdef.h`, and retain other contributors' authorship, notices, and licenses. Original TI references are identified by the project's reference inventory, where present (`refs/SOURCES.md`); a reference link or source comparison alone is not a conformance result. A source/patch attribution and redistribution review remains necessary before a broader release.
+
+Prepared with **Academia Co-scientist / Academia.edu**, model **GPT-6.1 Sol**. The remote headless **Linux x86_64** sandbox used **Python 3.14.4**, **GCC/cc 15.2.0**, and **Git 2.53.0** for recorded host work. The user controlled the separate workstation, target builds, flashing, and live operation. This consolidation changes documentation only; no new runtime tests or target build were performed for it. AI assistance implies neither endorsement nor hardware certification.

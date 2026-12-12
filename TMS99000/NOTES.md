@@ -1,0 +1,127 @@
+# myTI990 — development notes and context-merge record
+
+Consolidated December 12, 2026. These notes accompany the canonical `README.md`, `CHANGELOG.md`, and one current `COMMIT_MESSAGE.txt`. They are intended for the actual **`TMS99000/` directory**. No workstation Git operation, runtime-source merge, or deployment is performed by supplying them.
+
+## 1. What was consolidated
+
+Twelve uploaded documents represented several roles and development stages, not twelve interchangeable versions of the same README. The merge preserves unique substance, removes repeated acknowledgments, and replaces stale current-status statements with a dated chronology.
+
+| Uploaded source | Material retained / destination |
+|---|---|
+| `README.md` | Original project architecture, instruction-family intent, host/Pico builds, monitor, and reference inventory; qualified in the canonical README |
+| `README (1).md` | Early VDT establishment and trace-only scope; history in CHANGELOG and evidence interpretation below |
+| `README (2).md` | Corrective VDT semantics, geometry, tests, and historical application/acceptance boundaries; README and these notes |
+| `README-usb-mirror-framebuffer-fix.md` | Inspector correction, unchanged raw-byte behavior, launch commands, tests, and separate-commit intent |
+| `NOTES.md` | Running-source provenance, six reference mismatches, diagnostic design, observation limits, and attribution |
+| `CHANGELOG.md` | Initial VDT establishment, trace development, and AI-environment record |
+| `CHANGELOG-usb-mirror-initial.md` | Initial recorder/write-queue features, 24-test evidence, and then-known inspector gating |
+| `CHANGELOG-usb-mirror-framebuffer-fix.md` | Follow-up behavior, six added tests, 8,871-byte offline check, and qualified user report |
+| `COMMIT_MESSAGE.txt` | Historical diagnostic-tracing intent and validation scope |
+| `COMMIT_MESSAGE (1).txt` | Historical corrective-firmware intent and reference/resource limits |
+| `COMMIT_MESSAGE-usb-mirror-initial.txt` | Historical recorder commit intent and its separate follow-up boundary |
+| `COMMIT_MESSAGE-usb-mirror-framebuffer-fix.txt` | Historical inspector commit intent and validation boundary |
+
+Current status was reconciled with the later retained live-CRU, corrective-build, operating-report, and production-cleanup records. Merely concatenating the uploads would have incorrectly left the live sequence “unrecorded,” the target build “pending,” and a known inspector defect as a current feature.
+
+The four old commit messages were **suggested texts**, not proof that those commits exist in local or remote Git. Their technical content is retained here/in CHANGELOG. The new `COMMIT_MESSAGE.txt` describes documentation consolidation only; do not use it to imply that unreviewed runtime changes or production cleanup have been committed.
+
+Uploaded collision suffixes such as `(1)` and `(2)` are not semantic version numbers and are not assumed to be actual workstation filenames. The uploaded originals have not been deleted by Academia Co-scientist; the user will remove them after review.
+
+## 2. Historical stages and observation boundaries
+
+### Passive recorder, then inspector follow-up
+
+The initial mirror added opt-in binary-safe RX/TX JSONL, directional offsets, session-wide sequence numbers, bounded asynchronous recording, exclusive sequential segments, UUIDs, rotation/decoder metadata, SHA-256/count manifests, and explicit incomplete/error reporting. Disk writes, fsync, hashing, and manifest work were kept outside the USB/PTY loop through one recording-owner thread and a bounded queue.
+
+The write path also changed: ordered bounded retries retain unaccepted suffixes after short, blocked, interrupted, or zero-acceptance writes. PTY-read backpressure prevents overfilling the encoded USB queue. Scheduled channel state is distinct from the channel/escape state actually accepted by host USB writes. None of this turns OS acceptance into a firmware acknowledgment.
+
+The initial update preserved firmware, terminal/panel clients, framing, and translation behavior. Rotation did not replay bytes, reset USB, or infer request/output completion. A read-only streaming validator, fabricated rotated fixtures, examples, and 24 hardware-free tests were provided. All 24 also passed on the user's alpha workstation (reported duration 3.922 seconds; not a performance benchmark).
+
+The inherited inspector feed was still gated by `--ti911`. The follow-up centralized both receive-dispatch paths in `prepare_rx_payload()`: GUI inspection is fed independently of translation, while translation-off PTY payload remains byte-for-byte unchanged. Six new tests brought the recorded suite to 30. Offline processing preserved all 8,871 channel-1 bytes from the supplied capture and populated the menu model. The user's report that the issue appeared fixed was an operating observation; it did not independently identify a physical-terminal root cause or establish firmware correctness.
+
+The recorder observed USB, not PTY-write or terminal-stdout completion. Do not re-extract an older recorder package over the inspector correction. Preserve separate existing commits if they exist; this documentation merge does not squash or rewrite history.
+
+### VDT defect, trace, correction, and later cleanup
+
+The initial USB stream showed two spaces at positions three columns apart. A synthetic probe and six executable mismatches against the bundled Dave Pitts reference established candidate device-contract failures, but did not yet identify the actual guest loop.
+
+The temporary trace added a 256-event channel-1 CRU ring, guest PC/opcode and execution context, CRU bit/value, word select, cursor/latch transitions, and transmit submissions. It recognized the known gap signature, retained a 32-event tail, paused at an instruction boundary, and dumped through channel 0. It was bounded, deliberately overwrote earlier events, added overhead, and was not a timing benchmark or guaranteed full-screen capture.
+
+The user then ran the diagnostic firmware. The retained 256 callbacks identify `SBO 10` → `LDCR *R7,8` → `STCR *R7,8` → `SBO 8`: three defective cursor advances, two spaces, and an ignored strobe. All 53 logged transmit bytes matched a unique USB span before raw deletion; source replay matched all retained callbacks. This established the local mechanism, not global CPU/transport correctness.
+
+The correction preserves old-cell STCR readback while retaining the newly loaded output latch until strobe. `simdef.h` defines 2048 cells; 1920 is the visible area, not the whole logical memory. Four devices therefore require 512 additional bytes. The firmware adopts 11-bit modulo-2048 wrapping; reference differential tests deliberately use interior addresses because the reference has sentinel/guard storage beyond that cursor range. Hidden cells and visible-boundary behavior have explicit separate tests. Seven-bit printable presentation/nonprintable-to-space policy and deferred cursor-only presentation are retained rather than presented as a complete display redesign.
+
+Fifteen diagnostic-corrected C scenarios passed, including all repaired mismatches, old-content preservation, all-address readback, hidden cells, and four-device independence. A full-clear fixture repeated the four captured opcodes with **test-supplied** source-byte/pointer progression; it was not a reconstruction of unrecorded guest instructions. Both the supplied framebuffer and an independent delayed-autowrap model reconstructed a complete clear. Ten thousand interior reference comparisons, ASan/UBSan, and the original CPU/MMU/DS10/RTC host self-tests passed.
+
+The user's December 11 corrective build reported text 112,072, data 0, BSS 233,504 bytes; the preceding diagnostic build reported 112,240 / 0 / 232,992. The +512 BSS change agrees with the intended geometry change. It does not measure runtime free RAM. The user subsequently reported no symptom, resumed REGEN, and on December 12 reported reliable VDT operation. Earlier “target build/live acceptance pending” wording belongs to its historical stage, not the current operating report.
+
+Temporary diagnostic retirement is a **separate prepared candidate**: remove the CRU ring, trigger, trace commands, and CPU logging hooks; preserve architectural MID/privilege traps, interrupt handling, and the original panel monitor. Production checks pass 14 functional C scenarios; the omitted fifteenth tested the retired diagnostic feature. Reference, rendering, sanitizer, and original host checks remain. A final VDT-only mainline patch yields the same mux/header as cleanup. The trace state was reported as 12,356 bytes on the target; exact cleanup BSS recovery needs a new local build. No current-workstation cleanup application, target build, or main-branch integration is established here.
+
+The cleanup patch expects the known corrected traced source. The mainline-only patch expects a compatible original untraced base. They are **not** instructions to apply both blindly.
+
+## 3. Decisions and safeguards retained from the old instructions
+
+- Correct the device contract; do not conceal the missing writes by filling gaps in the Python renderer.
+- Keep the inspector correction separate from the firmware VDT correction. A functioning inspector cannot reconstruct missing incoming operations.
+- Do not treat a synthetic reproducer as evidence of the exact live guest instruction stream.
+- Do not equate the logical 2048-cell RAM with the 1920-cell viewport or blame a cursor-1920 load on the guest.
+- Do not wait for the old defect-pattern trigger to recognize a successful corrected erase. Its former acceptance procedure used disarmed tracing; the diagnostic is now a retirement candidate.
+- The panel has no Help button/free command-entry field. If a justified monitor interaction is required, use the existing panel route: HALT, wait for `99000>`, and send the command through the running panel's workstation FIFO `/tmp/ti990_panel.cmd`. This is not a request to interrupt the current guest session.
+- Never open a competing USB owner or channel-0 reader; do not send firmware monitor commands through the guest terminal.
+- `make` tests the native target; build the explicit Pico CMake target for RP2040 firmware.
+- Earlier advice proposing six-character `TTYNEW` was wrong: GEN990 required fewer than six characters. A shorter unused name addresses that input error, not the VDT defect.
+- Direct XMA bypasses the ALGS script but not necessarily its background-dispatch dependency. The later BRM lead remains unresolved, not a verified recovery.
+- Do not blindly merge/stage unrelated HDL. A branch alone does not preserve uncommitted edits; review the real worktree and index.
+
+The original README's “clean-room” and “full ISA” wording is not adopted as an audited fact. Source/patch adaptation and upstream notices require item-level attribution. The original zero-allocation description is not asserted for the whole C/Python/recorder system. The source architecture and intended instruction families are still documented in README without converting intent into conformance.
+
+## 4. Provenance, retention, and references
+
+1. User-confirmed running-source upload: `ti990_src.tar`, SHA-256 `5893e15fd9570c21c666516b963bc5a47556b206666ac2862471d06ff3eb166f`. Mux/UART/main matched the focused input snapshot byte-for-byte. This is not a device-binary readback or current HEAD identification.
+2. Full supplied WIP: `CpuBoardV1.0_RP2040.tar(2).gz`; focused recorder/build baseline: `usb-mirror-implementation-inputs.tar.gz`. Source snapshots and incremental patches identify different stages and must not be conflated.
+3. Dave Pitts reference: bundled `TMS99000/software/ti990_os/sim990/sim911.c` (`v911ldcr`, `v911stcr`, `v911seto`, `v911setz`) and `simdef.h` (`V911SCREENSIZE 2048`, extra guard allocation). This is a source comparator, not an independently checked original-TI conformance authority.
+4. Development records: the separate `CDT erase-defect establishment` workspace batch contains the causal report, extracted CRU dump, source manifests/tests, build record, deletion inventory, and cleanup reconciliation. Those files are not assumed to be installed alongside these four runtime-project context files.
+5. Public project: <https://github.com/fredcwbr/CpuBoard>. No public commit is asserted to match an unobserved current workstation HEAD.
+6. Original README reference pointers: Bitsavers, TI TMS9900 component collection, <https://bitsavers.trailing-edge.com/components/ti/TMS9900/>, and TI-990 systems collection, <https://bitsavers.trailing-edge.com/pdf/ti/990/>; local inventory named `refs/SOURCES.md`. These are preserved source pointers, not externally reverified architectural citations or proof that the local inventory exists in every checkout.
+
+At the user's explicit request, 27 uploaded raw mirror files and 15 session manifests were deleted on December 12: 1,853,259,843 bytes. Their inventory/hashes and processed evidence remain in the separate batch; raw content was not archived. Full original-stream correlation can no longer be independently replayed from this workspace. Source-based tests remain usable with retained source archives; synthetic decoder fixtures were deliberately retained. Hashes do not reconstruct removed bytes.
+
+## 5. Installing and committing this context merge locally
+
+1. Review the four merged files. Place `README.md`, `NOTES.md`, `CHANGELOG.md`, and `COMMIT_MESSAGE.txt` in **`~/C/CpuBoard/TMS99000/`**, replacing their matching context versions only. Do not overwrite the parent CpuBoard README.
+2. Review any local documentation edits absent from the uploads before replacement. The cloud files are a merge of the supplied versions and retained records, not a Git three-way merge against your current HEAD.
+3. Remove superseded local sidecars only after checking that they contain no unique later additions. Likely names include `README-usb-mirror-framebuffer-fix.md`, the two `CHANGELOG-usb-mirror-*.md` files, and the two `COMMIT_MESSAGE-usb-mirror-*.txt` files. Collision suffixes from uploads may not exist locally. Keep unique analysis/evidence documents; do not delete source, tests, or diagnostic reports under the guise of deduplication.
+4. Inspect the actual branch, index, and diff before committing. Previously reported unrelated HDL changes are outside this merge.
+
+```bash
+# From the actual TMS99000 directory:
+git branch --show-current
+git status --short
+git diff --cached --stat
+git diff -- README.md NOTES.md CHANGELOG.md
+
+# Stage the canonical project documentation only.
+git add -- README.md NOTES.md CHANGELOG.md
+# Optional, if you want the current message template tracked too:
+# git add -- COMMIT_MESSAGE.txt
+
+# For obsolete sidecars that were already tracked, stage only the reviewed
+# deletions explicitly (git rm without -f refuses conflicting local edits).
+# Do not use git add . or git add -A over the whole surrounding repository.
+
+git diff --cached --check
+git diff --cached --stat
+git diff --cached
+# Proceed only if the entire staged diff has the intended documentation scope.
+git commit -F COMMIT_MESSAGE.txt
+```
+
+Staging named files does **not** remove unrelated files already staged. If source/HDL is staged, stop and sort the index deliberately; do not assume this message covers it. No reset, stash, force-push, history rewrite, source re-extraction, or firmware deployment is needed for this documentation merge.
+
+Before `git push`, confirm the intended remote/upstream (`git remote -v`, `git branch -vv`); `git push --dry-run` can check the proposed publication. Publishing `b_cosci` does not itself merge that branch into main development. No push was performed here.
+
+## 6. Acknowledgment and AI environment
+
+Consolidated with **Academia Co-scientist / Academia.edu**, model **GPT-6.1 Sol**, using a remote headless **Linux x86_64** sandbox with **Python 3.14.4**, **GCC/cc 15.2.0**, and **Git 2.53.0**. Versions were rechecked for this consolidation. This turn reviewed documents/build configuration and checked the merged documentation; it did not rerun the historical runtime tests or build/flash the target.
+
+The user performed the recorded alpha-workstation builds and live RP2040 operation. Preserve **Dave Pitts** credit, original authorship, copyright notices, and licenses. AI assistance is not endorsement, peer review, hardware certification, or permission to relicense third-party material.
