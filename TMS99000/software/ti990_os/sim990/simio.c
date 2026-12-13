@@ -847,6 +847,20 @@ attachit (char *bp, int type, char *mode, char *dev)
       return;
    }
 
+#ifdef SIM990_LP01_CANDIDATE
+   /* Configure before any stream I/O. NULL is a device sentinel, not FILE*.
+      Failure must not replace/close an already attached printer. */
+   if (type == PRINTER && nfd != DEV_NULL &&
+       setvbuf (nfd, NULL, _IONBF, 0) != 0)
+   {
+      fclose (nfd);
+      snprintf (view[0], sizeof (view[0]),
+                "attach: %s unbuffered output setup failed", dev);
+      snprintf (view[1], sizeof (view[1]), "filename = %s", bp);
+      return;
+   }
+#endif
+
    if ((i = findtype (type, dev)) >= 0)
    {
       if (!(devices[i].fd == stdin || devices[i].fd == stdout) &&

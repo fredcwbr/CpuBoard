@@ -1,0 +1,85 @@
+
+000:0001 **** LOG STARTED ******************************************************
+ TERMINAL  USER  LI REQ'D  MODE  DEFAULT
+   ST01   SYSTEM    NO      VDT    VDT
+   ST02             YES     VDT    VDT
+   ST03             YES     VDT    VDT
+   ST04             YES     VDT    VDT
+   ST05             YES     VDT    VDT
+   ST06             YES     VDT    VDT
+   ST07             YES     VDT    VDT
+   ST08             YES     VDT    VDT
+   ST09             YES     VDT    VDT
+   ST10             NO      VDT    VDT
+   ST11             NO      VDT    VDT
+   ST12             NO      VDT    VDT
+   ST13             NO      VDT    VDT
+   ST14             NO      VDT    VDT
+   ST15             NO      VDT    VDT
+   ST16             NO      VDT    VDT
+   ST17             NO      VDT    VDT
+   ST18             NO      VDT    VDT
+   ST19             NO      VDT    VDT
+   ST20             NO      VDT    VDT
+   ST21             NO      VDT    VDT
+   ST22             NO      VDT    VDT
+   ST23             NO      VDT    VDT
+   ST24             NO      VDT    VDT
+   ST25             NO      VDT    VDT
+   ST26             NO      VDT    VDT
+   ST27             NO      VDT    VDT
+   ST28             NO      VDT    VDT
+   ST29             NO      VDT    VDT
+   ST30             NO      VDT    VDT
+   ST31             NO      VDT    VDT
+   ST32             NO      VDT    VDT
+   ST33             NO      VDT    VDT
+   ST34             NO      VDT    VDT
+   ST35             NO      VDT    VDT
+   ST36             NO      VDT    VDT
+   ST37             NO      VDT    VDT
+   ST38             NO      VDT    VDT
+   ST39             NO      VDT    VDT
+00:04:36 ()
+346:2037 **** LOG STARTED ******************************************************
+ TERMINAL  USER  LI REQ'D  MODE  DEFAULT
+   ST01   SYSTEM    NO      VDT    VDT
+   ST02             YES     VDT    VDT
+   ST03             YES     VDT    VDT
+   ST04             YES     VDT    VDT
+   ST05             YES     VDT    VDT
+   ST06             YES     VDT    VDT
+   ST07             YES     VDT    VDT
+   ST08             YES     VDT    VDT
+   ST09             YES     VDT    VDT
+   ST10             NO      VDT    VDT
+   ST11             NO      VDT    VDT
+   ST12             NO      VDT    VDT
+   ST13             NO      VDT    VDT
+   ST14             NO      VDT    VDT
+   ST15             NO      VDT    VDT
+   ST16             NO      VDT    VDT
+   ST17             NO      VDT    VDT
+   ST18             NO      VDT    VDT
+   ST19             NO      VDT    VDT
+   ST20             NO      VDT    VDT
+   ST21             NO      VDT    VDT
+   ST22             NO      VDT    VDT
+   ST23             NO      VDT    VDT
+   ST24             NO      VDT    VDT
+   ST25             NO      VDT    VDT
+   ST26             NO      VDT    VDT
+   ST27             NO      VDT    VDT
+   ST28             NO      VDT    VDT
+   ST29             NO      VDT    VDT
+   ST30             NO      VDT    VDT
+   ST31             NO      VDT    VDT
+   ST32             NO      VDT    VDT
+   ST33             NO      VDT    VDT
+   ST34             NO      VDT    VDT
+   ST35             NO      VDT    VDT
+   ST36             NO      VDT    VDT
+   ST37             NO      VDT    VDT
+   ST38             NO      VDT    VDT
+   ST39             NO      VDT    VDT
+20:37:57 TUESDAY, DEC 12, 1989 (346)
