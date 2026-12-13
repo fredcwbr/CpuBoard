@@ -2,6 +2,36 @@
 
 This file supplements existing project history; it does not replace the vendor README or the repository's broader changelog. Alpha and cloud histories are separate.
 
+## 2026-12-13 — LP01 live visibility and unresolved foreground completion
+
+### Alpha commits and measured results
+
+- `5766b18` on `b_cosci_lp01_candidate`: opt-in `SIM990_LP01_CANDIDATE` parallel adapter and actual linked-LPDSR test fixture. Production changes were limited to guarded host printer behavior, not a guest patch.
+- `6e12de2`: candidate printer stream unbuffered at attachment, bounded setup-error handling, focused tests and exact capture fixture. Default preprocessed source remains unchanged; non-printer streams and NULL sentinel are excluded.
+- Local normal and ASan/UBSan each passed 11,363 focused candidate checks and 5 default checks, plus 2,889 frozen-driver assertions/22 harness IRQ14 deliveries, 970 baseline assertions and 57,371 CRU checks per default/candidate build. Full-main links and tested source hashes were verified. Inherited warnings remain.
+- Old live stream accepted 3,439 bytes containing two LTS inventories/log starts while the disk file stayed empty; debugger capture and file after normal exit matched SHA-256 `4d4162c856dd701a4c6e20ef2493fa2d6c607c1fc29b314b7ce2796b4b03a433`.
+- New executable `sim990-lp01-unbuffered` built separately, SHA-256 `87db16b1d571a915f43024c68d56c91e56f7ead6fadf0f8fe914b32f3c5e0e50`. VCON startup logging was visible live at 86 bytes; LTS was visible first at 633 bytes, later complete at 1,732 bytes with all ST01–ST39 rows and one form feed. Final SHA-256 `22f538652c4575a18cae7ad815f1d97a0fd8cce0debb766b3ff4a470ce122126`.
+
+### Critical qualification — do not publish this as fully fixed
+
+- At 00:19 the user clarified Enter left LTS in FOREGROUND; partial output was observed there; F1 returned to SCI; then the listing was observed complete. At 00:20 the user confirmed only SCI appeared, with no visible cancellation/termination/I/O message.
+- Byte transfer and prompt host-file visibility are established. **Automatic request completion is not accepted.** The earlier explanation of the partial file as ordinary progress is withdrawn; F1 semantics/causality and the live completion path remain unresolved.
+- No further IS/TGS/LTS repetitions, forced IRQ/fflush or blind reboot are implied by documentation or publication. Foreground capacity, full OS recovery, concurrent jobs, storage durability, RP2040/SD and final IGS remain open.
+
+### Documentation/publication scope
+
+- Updated README, this changelog, HOST-VALIDATION and LP01 stage notes with current evidence, one-shot VCON safeguards and explicit acceptance limits.
+- The user's new instruction authorizes committing this documentation, updating the LP01 remote branch, integrating main and updating its remote. These operations are **planned, not already confirmed** by this entry; actual Git output/refs determine completion.
+- Unrelated HDL, untracked vendor dependencies, disks, ROMs, executables and private captures are excluded from this publication step. Separate vendor import/license review is not silently folded in. No blanket license or hardware-fidelity claim is added.
+
+## 2026-12-12 — Prior TI911 documentation integrated/published
+
+The user reported alpha documentation commit `89db4aa`, fast-forward main integration and successful main publication (`978ab8c..89db4aa`) plus publication of `b_cosci_sim990_cru_tb`. This supersedes the preparation-time pending-integration wording retained in the historical entries below. It does not establish later LP01 publication or fresh-clone completeness.
+
+## Historical preparation records
+
+The following entries retain their original preparation-time state. Superseded LP01/output/status-06 and pending-integration statements must not be used instead of the current entries and HOST-VALIDATION.
+
 ## 2026-12-12 — Four-session host documentation milestone
 
 ### Confirmed on alpha

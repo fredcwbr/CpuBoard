@@ -1,72 +1,86 @@
-# Alpha VCON host validation and safe integration notes
+# Alpha host validation — TI911 and LP01
 
-Prepared from local evidence through December 12, 2026, 20:45 UTC. Proposed installation directory within the existing alpha repository: `TMS99000/software/ti990_os/sim990/`. These are documentation files, not a copied simulator project.
+Evidence through December 13, 2026, 00:20 UTC. Publication is being prepared under the user's 00:22 instruction; an actual documentation commit, LP01 branch push, main integration and main push must be established from Git output afterward. Local operation is user-reported; cloud tests are independently performed. This is not RP2040 acceptance.
 
-## Milestone accepted
+## Current result and unresolved issue
 
-Native VCON boot/warmstart, account persistence, three account authentications plus the initial SYSTEM session, four concurrent signed-on SCI sessions and an ordinary unprivileged LTS command from ST04 are confirmed. This is not RP2040 acceptance, printer acceptance or a simultaneous four-job stress test.
+**Accepted:** native VCON bytes reach LP01's host output stream; the unbuffered follow-up makes output visible while the host is running. **Not accepted:** automatic/unassisted LTS completion and return to SCI.
 
-| Terminal | Identity | Login required | Mode/default |
-|---|---|---|---|
-| ST01 | SYSTEM (initial SCI) | NO | VDT/VDT |
-| ST02 | FRE002 | YES | VDT/VDT |
-| ST03 | FRE003 | YES | VDT/VDT |
-| ST04 | FRE001 | YES | VDT/VDT |
+The user clarified the latest sequence: Enter on LTS, remaining in FOREGROUND, observation of an incomplete file, F1, return to SCI with no other visible message, then observation of complete output. This supersedes the earlier explanation that the partial snapshot was simply ordinary progress. It does not establish F1's meaning or prove a printer IRQ, scheduler, cancellation, flow-control or terminal root cause. Complete bytes/form feed alone do not prove normal OS request completion.
 
-Fresh native LUI after a TPSYS process restart confirmed FRE001 privilege 0 and FRE002/FRE003 privilege 4. No passcodes included. LTS rows ST05–ST22 are software inventory, not proof of attached terminals.
+Preserve the running instance and evidence. Do not blindly resubmit LTS/IS/TGS, force an interrupt/fflush, or reboot. A future reproduction must observe pre-F1 foreground/request state before intervention.
 
-## Source and test evidence
+## Alpha source history and tests
 
-Alpha branch at checkpoint: `b_cosci_sim990_cru_tb`, HEAD `95a8779`, preceding baseline `de64c9f`, main `978ab8c`. User-reported normal and ASan/UBSan suites each passed 57,371 checks / 0 failures; debug rebuild passed. Later matched cloud reruns also passed each 57,371 / 0. Baseline cloud control had 1,241 failures. Existing vendor `sprintf` warnings persist. No source change in this documentation set.
+- `de64c9f`: original three-file CRU baseline; `95a8779`: TI911 effective-bit correction.
+- `89db4aa`: prior host documentation, subsequently integrated/published to main by the user. The prior feature branch publication was also reported.
+- `5766b18` on `b_cosci_lp01_candidate`: default-off LP01 adapter, nine patch paths plus frozen-driver fixture; 739 insertions.
+- `6e12de2` on that branch: candidate printer stream unbuffered at attachment, tests/docs/binary-fixture attributes; six paths, 224 insertions. This is a separate commit from the protocol adapter.
 
-Prior native BRM result: installed/run >23, state >05, priority 0, flags 6000/0000, WP >0656, PC >06EE. Not freshly re-read at the four-session milestone.
+Local normal and ASan/UBSan each passed 11,363 visibility assertions and 5 focused default assertions; 2,889 candidate-driver assertions, 22 real CPU IRQ14 vector entries and 1,619 steps in the harness; 970 default-baseline assertions; and 57,371 CRU checks per default/candidate build. Failures: zero. Full-main links, default preprocessed equality and tested-source hashes were verified. The harness's IRQ workspace/continuation is synthetic, not the actual DX10 dispatcher.
 
-## Native boot/operation safeguards
+Cloud controls: pre-visibility implementation fails the new visibility harness as expected; eight nested-layout application/refusal cases pass. No production test hook was added. Inherited vendor format-overflow warnings persist. Cloud code/assistance commits are independent from alpha history and must not be merged/pushed as though they were alpha commits.
 
-TPSYS -> IS -> native TGS SYSTEM/VCON -> clean simulator stop -> closed-disk FFFF verification -> one VCON IPL was the accepted path. Do not manually patch alpha's selector. FFFF is consumed by IPL, so another uncontrolled reboot can fall back to TPSYS. A retained IGS/TGS status screen is not evidence of a freshly armed selector.
+Alpha evidence beneath `$HOME/co-scientist-outputs/LP01 printer handoff checkpoint/`:
 
-VCON initialization: ST01 attention, LP01 logging, system log task >05E, analysis output LP01, user log task 0. Assignment success is not emitted-printer-output evidence.
+- `local-normal-20261212T223830Z`, `local-sanitized-20261212T223940Z` — initial candidate matrices.
+- `local-visibility-normal-20qDtjUH/{visibility,regression}` and `local-visibility-sanitized-QSQpQZys/{visibility,regression}` — follow-up matrices. JSONs preserve compiler/source/baseline audits.
 
-LTS form: TERMINAL NAME blank means all terminals; OUTPUT ACCESS NAME blank means TLF. Direct STxx output can be overwritten by SCI repaint. At 20:37 the user captured the complete readable TLF listing from ST04.
+Default baseline trace SHA-256: `951dbc55243feb89b82f9fe1d232f014ffba6b954e2435c21aa7c5a8a21c81d1`.
+Candidate trace SHA-256: `8deaaadf59b7a47f94423b12329c3be9d7e715e8b13aef0e0e4bd7ffb1c4c546`.
 
-## Open issues
+## Live protocol and buffering evidence
 
-1. LP01: ST01 attention displayed `346:1719 **** DEVICE MISSED LOG MESSAGE, I/O STATUS=06`. Status meaning not verified. At 20:28 PID 618173, device index 7 was PR, `lp01-vcon.out`, CRU >0180, IRQ14, interrupt enabled, pending host FILE write buffer 0; file size 0. No host flush or forced interrupt was performed. These facts do not prove the guest printer protocol or interrupt delivery is correct.
-2. Proposed LTS/ST04/LP01 single-row print test has no reported result. Ask whether submitted before repeating.
-3. ST04 post-form LTS error 0004 recovered with F9; subsequent LTS worked. Root cause unresolved, not fixed by this documentation.
-4. TPSYS LUI-to-file stall: TINFO >83 awaited FM; FM state >09 had one outstanding TILINE I/O while controller word >C000 indicated idle/complete/no error. No pending host IRQ; clock and global interrupts enabled. Buffered native listing rows were recovered. A backup and controlled restart recovered operation; root cause unresolved.
-5. Foreground SCI 3 versus intended 8 remains a capacity/configuration question; fresh-clone build is unverified because vendor dependencies remain untracked; RP2040/SD/final IGS are pending.
+Actual linked LPDSR was recovered from preserved media; all 1,086 bytes matched the linked image (54 relocated words and 23 external fixups). Its ready gate and inversion/latch/strobe/ack protocol motivated the emulator adapter, not a guest patch. The fold test is bit `>0004` (SLA R0,14), not `>0002`.
 
-## Recovery evidence — preserve
+Under the first candidate, the file remained empty while slot 7 PR0180/IRQ14 had accepted 3,439 bytes, all in FILE's write buffer. Generation and serviced markers were both 3440; these are not IRQ-delivery counters. Busy/pending/servicing/fault and the global IRQ request bitmap were zero in that snapshot. A read-only debugger dump contained two LOG STARTED records and two LTS inventories. On normal process exit, the 3,439-byte printer file matched the dump exactly:
 
-Local alpha disk directory: `$HOME/co-scientist-outputs/TI990 regen/host-reference-pristine`.
+`4d4162c856dd701a4c6e20ef2493fa2d6c607c1fc29b314b7ce2796b4b03a433`.
 
-- `system.before-account-setup-20261212T191832Z.dsk`: SHA-256 `d3ef9c3f2737ee1fd51e9d8fa963780b839fb42eb7c0cd43a332e83e29c9684a`.
-- `system.after-account-stall-20261212T201210Z.dsk`: SHA-256 `85e293e15928c1b0adfcdf1bc414c772b6d534d6bff8248dee4b816372fe6f47`, matching working disk when taken. Snapshot equality does not certify filesystem consistency.
-- Workspace RAM `TPSYS-stall-full-2004.bin`: 2,097,152 bytes, SHA-256 `ee5077b04588a39f3d87a0cc66908b705226ae8f963320dd9ddfa1db73f97083`; companion host-state text and earlier RAM dumps retained. Raw memory/disk material may contain private account data even though notes omit passcodes.
+This proves that the empty-file observation was explained by buffering for those bytes. It does not retroactively establish that both foreground requests completed without user intervention.
 
-Keep host-reference.cfg, host-vcon.cfg and every disk backup. No IGS or SD transfer is authorized by this milestone.
+The new unbuffered executable was built separately, not over the old binary:
 
-## Debug/trace cleanup review
+- Path under the output root: `host-build-unbuffered-eZLCU8pm/sim990-lp01-unbuffered`.
+- SHA-256: `87db16b1d571a915f43024c68d56c91e56f7ead6fadf0f8fe914b32f3c5e0e50`.
+- Last verified process: PID `843255`; run directory `host-unbuffered-YsGni7Ux`. PID is historical and must be rechecked before future inspection.
+- Explicit VCON IPL and warmstart completion reported. Native LDC LP01: PRINTER, >0180, IRQ14, ON, CODE8 Y. V0–V3 match >0100/>0120/>0140/>0160, IRQ10, ports 2000–2003.
 
-- Correction production changes are the CRU-address fix, not a permanent trace patch. Keep `run_tests.py` and `test_cru_tb.c` as regression assets.
-- Previous GDB batch probes detached. No new persistent GDB breakpoint/watchpoint is known from the final read-only probes. Do not delete a running executable, strip its debug symbols or rebuild merely for tidiness.
-- Preserve inherited DEBUG conditionals; they belong to vendor code and may be useful for LP01 diagnosis.
-- Preserve unrelated RP2040 trace guides/captures, HDL, DDP516, references, media, ROMs and untracked required vendor files. No alpha pathname is approved for deletion from its untracked status alone.
-- Completed cloud cleanup is separate: four regenerable scratch binaries removed; 91 remaining scratch files plus manifest archived as `archived-investigation-workfiles.zip`, all hashes and CRC verified before temporary-directory removal. ZIP SHA-256 `8f21544982d9762c1c4ce728c172d6c213ebfb4e1f605aa0ec352568647b7bd1`.
+Live file observations on that run:
 
-## Safe alpha integration — gated, not an automatic script
+| Observation | Bytes | Content |
+|---|---:|---|
+| Startup | 86 | LOG STARTED, visible while running |
+| LTS partial | 633 | One header, ending mid-ST13; FOREGROUND reported |
+| After user F1 and return to SCI | 1,732 | One header, ST01–ST39, guest timestamp and one form feed |
 
-The user operates alpha; Academia Co-scientist cannot perform or attest an alpha commit/merge remotely.
+Final live file SHA-256: `22f538652c4575a18cae7ad815f1d97a0fd8cce0debb766b3ff4a470ce122126`.
+Partial SHA-256: `dd2a387adca961e442e98b3efbdac6b4b127be87588719ee651eed6844ad2b0c`.
 
-1. Install only these three new files in the directory above: `README.md`, `CHANGELOG.md`, `HOST-VALIDATION.md`. Preserve vendor `README.txt`. Stop rather than overwrite any existing destination unexpectedly.
-2. Stage only those exact three repository paths. Inspect `git diff --cached --stat`, `git diff --cached --check` and the staged content before committing. Leave modified `hdl/cpuboard_cpld.v`, `hdl/tb_cpuboard_cpld.v` and all unrelated untracked files untouched. Do not use `git add .`.
-3. Commit the documentation on `b_cosci_sim990_cru_tb`, recording accepted scope, prior local tests and no new code. An actual local hash is only known after the user returns it; do not fabricate it from the cloud history.
-4. Verify main is still an ancestor, and review the branch diff. Integrate with a normal fast-forward-only merge when safe; do not force checkout, stash/reset unrelated work, or use an ordinary merge that could create unexpected conflict resolution. If Git refuses because of dirty paths or diverged history, stop and inspect; no workaround is assumed.
-5. Keep the feature branch and source correction commits as provenance. Do not push or delete the branch automatically. Recheck worktree status and HEAD after integration. The two unrelated HDL edits must remain available unchanged.
+The printed December 12, 1989 date is guest time, not the observation date. ST01–ST39 are logical table entries, not 39 attached devices. Raw/readable exports and the evolving handoff remain outside the code repository in the user's output folder. Do not sweep private disk/RAM captures or executables into a source publication.
 
-The large main-to-branch source diff reflects the imported original versions of three files plus the correction/tests; it is not a newly written 4,699-line fix. Many remaining vendor dependencies are untracked, and this milestone does not silently import them. A separately reviewed full source import is necessary before claiming fresh-clone reproducibility.
+## Boot and output safeguards
 
-Resume LP01 only after local commit/merge evidence is returned. Leave the current VCON process and sessions running throughout documentation and Git-only operations. Recheck process identity before future debugging; do not use historical PID 485964.
+VCON is secondary; TPSYS is primary. Native TGS TARGET DISK SYSTEM / SYSTEM NAME VCON, normal completion, clean stop and closed-disk FFFF verification precede exactly one VCON IPL. The flag is consumed; `b D0` selects no filename interactively and can boot TPSYS if the flag is 0000. An IGS/TGS status display alone is not a selector read. Do not manually patch alpha's selector.
 
-Attribution: Frederico Carlos Wilhelms, Dave Pitts, Texas Instruments, and Academia Co-scientist / Academia.edu (GPT-6.1 Sol; headless Linux cloud assistance). Local alpha evidence is user-reported; cloud checks and cleanup are independently performed and explicitly labeled.
+Armed recovery copy: output-root `host-live-6qSsgu2U/system.dsk`; preserve it. Clone before boot and verify the clone's disk header/names/FFFF. Original `TI990 regen/host-reference-pristine` disk/config/snapshots were preserved and hash-verified. Candidate test runs used separate directories and output files.
+
+Host Ctrl+E returns to the simulator monitor; `q` exits normally. This is distinct from SCI F1, whose role remains unverified. Use the proper primary/TPSYS mapping (>0060 printer) only for native selector recovery, then VCON's >0180/IRQ14 mapping. Do not overwrite either configuration or printer evidence; attachment uses write/truncate mode. Setup-failure handling preserves the old stream/device but cannot undo fopen's creation/truncation of an attempted destination.
+
+Never run `make clean` as generic cleanup: it removes `*.out`/`*.trc`. Build all compilation units fresh with a consistent candidate macro and keep old/new executables separate. Unbuffered file visibility is not fsync-level persistence.
+
+## Earlier host acceptance and open work
+
+Previously confirmed: persistent native FRE001 privilege 0 and FRE002/FRE003 privilege 4 accounts, three authenticated SCI sessions plus initial SYSTEM, and successful unprivileged ST04 LTS to default TLF. Passcodes remain local. This does not establish all-session revalidation under the printer build or four concurrent foreground jobs.
+
+Preserve recovery snapshots, including `system.before-account-setup-20261212T191832Z.dsk` SHA-256 `d3ef9c3f2737ee1fd51e9d8fa963780b839fb42eb7c0cd43a332e83e29c9684a` and `system.after-account-stall-20261212T201210Z.dsk` SHA-256 `85e293e15928c1b0adfcdf1bc414c772b6d534d6bff8248dee4b816372fe6f47`. Snapshot identity does not certify filesystem consistency. Raw RAM/disk captures may contain private account information; do not publish them by default.
+
+Remaining: F1/foreground completion path, real DX10 end-request/timeout recovery and exhaustive IRQ/scheduling integration, SCI foreground 3-versus-intended-8, earlier TPSYS LUI-to-file wait, ST04 error 0004 cause, fresh-clone completeness, RP2040/SD and final IGS. DX10 I/O status 06 was verified as aborted/timed-out I/O; separate logging-assignment status 21 remains undecoded. Neither maps by assumption to an offline printer.
+
+## Source/publication scope
+
+Documentation and the two LP01 code commits may be published under the user's explicit instruction, with this unresolved status intact. Review exact staged paths; no blanket add/stash/reset/forced checkout/push, no branch deletion, no disk or executable commits, and no unrelated HDL/vendor-source import. Use the actual alpha remote and inspect fetch/history/ancestry before choosing integration. Stop on unexpected divergence, dirty-path conflict or remote rejection rather than forcing.
+
+The existing vendor-source-completeness and license/provenance review is separate. Untracked required sources must not be deleted or silently included. These LP01 commits do not establish redistribution clearance or assign blanket GPL/MIT terms to historical third-party material. Remote synchronization is only confirmed after branch/main remote refs match the intended commits.
+
+Attribution: Frederico Carlos Wilhelms; Dave Pitts; Texas Instruments; Ralph Benzinger (xda99); Academia Co-scientist / Academia.edu, GPT-6.1 Sol (headless Linux assistance). Tests and live evidence are explicitly scoped, not full fidelity/hardware certification.

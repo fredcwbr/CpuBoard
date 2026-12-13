@@ -4,6 +4,10 @@ This follow-up changes only printer attachment when `SIM990_LP01_CANDIDATE` is d
 
 This eliminates stdio's delayed visibility for accepted printer bytes. It does not promise fsync-level durability, change guest data/CR/LF/form-feed handling, add forced guest interrupts, or live-update an already running binary. A write error remains an adapter fault rather than a successful acceptance. The existing `fopen(...,"w")` creation/truncation behavior remains: a failed setup cannot undo creation/truncation of the attempted destination, particularly if someone reattaches the same pathname. Use fresh printer destinations; do not reattach to evidence files.
 
+## Live status after alpha application — December 13, 2026
+
+Alpha committed the follow-up as `6e12de2` after local normal/ASan/UBSan checks. Startup logging and an LTS listing were visible in the file while the new host ran, confirming the visibility policy. However, the user observed LTS remain in FOREGROUND with partial output and then pressed F1; SCI and complete output were observed afterward, with no other visible message. **Unassisted request completion is not accepted, and F1 semantics/causality are unresolved.** See `HOST-VALIDATION.md`. This visibility change is not a complete fix for every printer/foreground path and is not storage-durability or RP2040 acceptance.
+
 ## Motivation and fixture provenance
 
 Alpha's verified candidate stream accepted 3,439 bytes while its disk file remained empty. A read-only debugger dump contained two VCON LTS inventories and log-start records. The fixture `lp01-fixtures/LP01-live-buffer.bin` is reconstructed from that user-pasted capture, with exact length and SHA-256 verified:
