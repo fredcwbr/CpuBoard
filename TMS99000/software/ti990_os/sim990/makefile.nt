@@ -1,0 +1,36 @@
+CPU = i386
+MAKECPU = /D_X86_
+PCPU = /G3
+
+!include <ntwin32.mak>
+
+CFLAGS = /nologo /D_WIN32 /DWIN32 /W3 /Zi /MD $(PCPU) $(DEBUG)
+
+SIMOBJS = sim990.obj simops.obj simfops.obj simeops.obj simio.obj simfpy.obj \
+	simdsk.obj simtape.obj sim911.obj sim945.obj binloader.obj screen.obj \
+	ibmfloat.obj
+
+all: sim990.exe
+
+sim990.exe: $(SIMOBJS)
+	link $(SIMOBJS) /nologo /SUBSYSTEM:console \
+	netapi32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib \
+	        shell32.lib wsock32.lib
+
+
+clean:
+	del $(SIMOBJS) sim990.exe
+
+sim990.obj: sim990.c simdef.h screen.h
+simops.obj: simops.c simdef.h
+simfops.obj: simfops.c simdef.h ibmfloat.h
+simeops.obj: simeops.c simdef.h
+simio.obj: simio.c simdef.h simcra.h
+simfpy.obj: simfpy.c simdef.h
+simdsk.obj: simdsk.c simdef.h
+simtape.obj: simtape.c simdef.h
+sim911.obj: sim911.c simdef.h
+sim945.obj: sim945.c simdef.h
+binloader.obj: binloader.c simdef.h
+screen.obj: screen.c screen.h
+ibmfloat.obj: ibmfloat.c ibmfloat.h

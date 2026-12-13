@@ -78,3 +78,20 @@ This file replaces the competing current-context changelogs for the USB recorder
 Consolidated with **Academia Co-scientist / Academia.edu**, **GPT-6.1 Sol**, in remote headless **Linux x86_64**; **Python 3.14.4**, **GCC/cc 15.2.0**, **Git 2.53.0**. Historical host checks and user-supplied workstation/target observations are distinguished above; they were not all rerun during this documentation consolidation.
 
 Credit **Dave Pitts** for the bundled TI-911 reference. Preserve original authorship, copyright notices, licenses, and other contributors' credits. AI acknowledgment does not imply endorsement or hardware certification.
+
+## December 13, 2026 — sim990 source tracking and licensing caveat
+
+- Complete the reviewed local sim990 build-source tracking after the committed
+  LP01 work; preserve existing functional changes and all original notices.
+- Reinforce the root/project README disclaimer: no third-party ownership or
+  relicensing authority is claimed; no new license assigned to affected code.
+- Retain scope-labeled Hercules QPL/copyright, SIMH console permission/warranty/
+  name-use, and later sim990 MIT reference texts. Seeking author clarification/
+  permission; no additional authorization claimed.
+- A simple email notification may request exclusion under the voluntary policy;
+  this is not permission or a substitute for license compliance.
+- No live executable/media change, merge, push, or deployment by this import.
+- Prepared with Academia Co-scientist / Academia.edu, GPT-6.1 Sol.
+- Cite QPL 1.0 section 3(a) for copyright-notice preservation only, not as a
+  GPL relicensing/compatibility exception or interim permission; retain direct
+  authorization efforts and voluntary exclusion on a notification email.
