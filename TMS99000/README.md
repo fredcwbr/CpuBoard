@@ -75,6 +75,14 @@ This is the canonical README for the **`TMS99000/` project directory**, not a re
 
 ## Current operating milestone
 
+### LP01 End-of-Print Driver Modification (`lp01-framed-eoj/1`, Option A)
+
+The guest-side LP01 end-of-print handling work (`LP01 driver end-of-print handling/native-eoj`) is now included in this project at [software/ti990_os/sim990/lp01-native-eoj/](software/ti990_os/sim990/lp01-native-eoj/).
+
+- **Scope:** Operation-aware, 7-bit clean DLE-escaped native framing (`lp01-framed-eoj/1`) implemented across the active DX10 `D300C` LPDSR overlay (`CB == >09F6`) and `OQ$COPY` print worker (`option_a.py`, `test_option_a.py`).
+- **Behavior:** Default-off (`ENABLE = 0` is byte-for-byte identical to legacy DX10). When enabled, ordinary `Write ASCII >0B` / `Write Binary >0C` data is DLE-stuffed (`>10` → `>10 >10`), `OPEN >00` emits `DLE 'O' CR CR`, `Write EOF >0D` (triggered on live DX10 BS SEQ EOF `>0030` at `>0B04` or device EOF) emits `DLE 'E'`, and `CLOSE >01` emits `DLE 'C' CR CR DLE 'Z'`.
+- **Host companion:** Consumed by [**`lprip`**](https://github.com/fredcwbr/lprip) (`--native-mode framed-eoj`), which defers automatic report publication until the `EOJ + CLOSE` envelope completes, preserves literal `6×FF` / `DLE` in data with zero false cuts, and renders IBM 1403 PDFs via `cvtpdf.sh` + `prt1403`. Verified live on DX10 `D300` across 4 concurrent VDT911 sessions (`ST01`–`ST04`).
+
 The user supplied a successful corrective RP2040 build and subsequently reported reliable VDT operation and resumed REGEN. That is an operating milestone, **not guaranteed regression validation**. Complete COBOL, BASIC, and FORTRAN Hello World sessions, TTY readiness, DOCS execution, and complete regenerated-system installation are not established by this record.
 
 A separate XMA/ALGS background-dispatch investigation remains unresolved. **Do not reset, reflash, or remove the SD merely to consolidate documentation or commit source.**

@@ -2,6 +2,14 @@
 
 This directory contains Dave Pitts's TI-990 host simulator, the bounded TI911 `TB` address correction, and an opt-in printer adapter investigated with Texas Instruments DX10 VCON. This README supplements the vendor `README.txt`; it does not replace vendor attribution or licensing.
 
+## LP01 End-of-Print Native Driver Modification (`lp01-native-eoj/`, Option A)
+
+The guest-side DX10 `LP01` end-of-print driver and `OQ$COPY` worker extensions (`LP01 driver end-of-print handling/native-eoj`) are included at [lp01-native-eoj/](lp01-native-eoj/):
+
+- **Default-off safety:** With `ENABLE = 0`, `D300C` and `OQ$COPY` produce byte-identical legacy `lp01.out` output.
+- **Option A (`lp01-framed-eoj/1`):** When enabled (`option_a.py`), `D300C` (gated on `LP01` `CB == >09F6`) DLE-escapes ordinary `DATA` (`>10` → `>10 >10`) and emits explicit lifecycle frames for `OPEN >00` (`10 4F 0D 0D`), `Write EOF >0D` (`10 45`), and `CLOSE >01` (`10 43 0D 0D 10 5A`). `OQ$COPY` hooks live DX10 BS SEQ EOF (`>0030` at `>0B04`) and device EOF with dynamic output LUNO wildcard (`>FFFE`) gated by `D300C`.
+- **Host spooler companion:** Pairs with [**`lprip`**](https://github.com/fredcwbr/lprip) (`--native-mode framed-eoj`) for automatic, lossless report separation and IBM 1403 PDF rendering without silence timeouts or six-FF payload collisions.
+
 ## Current status — December 13, 2026
 
 **LP01 byte transfer and live host-file visibility are demonstrated. Automatic foreground/request completion is NOT accepted.** In the latest test, LTS remained in FOREGROUND with partial output; the user pressed F1, returned to SCI with no other visible message, and subsequently observed the complete listing. F1 semantics and causality remain unresolved. Complete bytes/form feed must not be represented as proof of unassisted request completion.

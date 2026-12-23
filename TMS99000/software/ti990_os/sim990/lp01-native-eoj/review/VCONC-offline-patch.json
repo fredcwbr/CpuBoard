@@ -1,0 +1,207 @@
+{
+  "format": "offline-native-eoj-experiment-v1",
+  "deployment_ready": false,
+  "allocation_verified": false,
+  "variant": "VCONC",
+  "marker_hex": "0c0c0c0c0c0c0a",
+  "driver_prefix_lf": true,
+  "worker": {
+    "baseline": "40e4363ea958f0ec0a36873b2bdecb4ab706c54a68625a00522b55dc5b3675ba",
+    "native_origin": 1600,
+    "extension_base": 36864,
+    "extension_hex": "04e0909004e090920460095ad0210004024020001304072090900460068004600a34c02008b41604072090900460068004600ad8069a0a0e903e04600680ea600624000404600680c0209090131fc0209094131cc029000402403700161704c0d02200030980802090961610c0209092160d07209092d8a090980002069a0c0a90860460908cea6006260004046009e0000000000000ffff0d00",
+    "symbols": {
+      "START": 36864,
+      "FIRST": 36876,
+      "MORE": 36894,
+      "LAST": 36898,
+      "RETRY": 36912,
+      "ICLOSE": 36916,
+      "ICFAIL": 36926,
+      "FINAL": 36936,
+      "EOFAIL": 36998,
+      "CLOSE": 37004,
+      "SEEN": 37008,
+      "TRIED": 37010,
+      "ENABLE": 37012,
+      "LUNO": 37014,
+      "EOFOP": 37016
+    },
+    "relocations": [
+      {
+        "offset": 2,
+        "kind": "absolute16",
+        "symbol": "SEEN"
+      },
+      {
+        "offset": 6,
+        "kind": "absolute16",
+        "symbol": "TRIED"
+      },
+      {
+        "offset": 20,
+        "kind": "relative8_words",
+        "symbol": "MORE"
+      },
+      {
+        "offset": 24,
+        "kind": "absolute16",
+        "symbol": "SEEN"
+      },
+      {
+        "offset": 38,
+        "kind": "relative8_words",
+        "symbol": "RETRY"
+      },
+      {
+        "offset": 42,
+        "kind": "absolute16",
+        "symbol": "SEEN"
+      },
+      {
+        "offset": 56,
+        "kind": "absolute16",
+        "symbol": "ICFAIL"
+      },
+      {
+        "offset": 74,
+        "kind": "absolute16",
+        "symbol": "SEEN"
+      },
+      {
+        "offset": 76,
+        "kind": "relative8_words",
+        "symbol": "CLOSE"
+      },
+      {
+        "offset": 80,
+        "kind": "absolute16",
+        "symbol": "ENABLE"
+      },
+      {
+        "offset": 82,
+        "kind": "relative8_words",
+        "symbol": "CLOSE"
+      },
+      {
+        "offset": 92,
+        "kind": "relative8_words",
+        "symbol": "CLOSE"
+      },
+      {
+        "offset": 104,
+        "kind": "absolute16",
+        "symbol": "LUNO"
+      },
+      {
+        "offset": 106,
+        "kind": "relative8_words",
+        "symbol": "CLOSE"
+      },
+      {
+        "offset": 110,
+        "kind": "absolute16",
+        "symbol": "TRIED"
+      },
+      {
+        "offset": 112,
+        "kind": "relative8_words",
+        "symbol": "CLOSE"
+      },
+      {
+        "offset": 116,
+        "kind": "absolute16",
+        "symbol": "TRIED"
+      },
+      {
+        "offset": 120,
+        "kind": "absolute16",
+        "symbol": "EOFOP"
+      },
+      {
+        "offset": 128,
+        "kind": "absolute16",
+        "symbol": "EOFAIL"
+      },
+      {
+        "offset": 132,
+        "kind": "absolute16",
+        "symbol": "CLOSE"
+      }
+    ],
+    "hooks": [
+      {
+        "address": 2356,
+        "expected": "095a",
+        "replacement": "9000"
+      },
+      {
+        "address": 2374,
+        "expected": "0a0e",
+        "replacement": "9034"
+      },
+      {
+        "address": 2380,
+        "expected": "09e0",
+        "replacement": "9048"
+      },
+      {
+        "address": 2602,
+        "expected": "d0210004",
+        "replacement": "0460900c"
+      },
+      {
+        "address": 2770,
+        "expected": "c02008b4",
+        "replacement": "04609022"
+      }
+    ]
+  },
+  "driver": {
+    "baseline": "58ebe41152999d1ac675c5b8d7efbbe7f9abffb41f6f0bf87654e84ba052b399",
+    "native_origin": 23488,
+    "extension_base": 40960,
+    "extension_hex": "c160a01e13098120a02016060207a0220205000804605c3a04c504605c360000ffff0a0c0c0c0c0c0c0a",
+    "symbols": {
+      "LPEND": 40960,
+      "LEGACY": 40984,
+      "ENABLE": 40990,
+      "CB": 40992,
+      "FRAME": 40994
+    },
+    "relocations": [
+      {
+        "offset": 2,
+        "kind": "absolute16",
+        "symbol": "ENABLE"
+      },
+      {
+        "offset": 4,
+        "kind": "relative8_words",
+        "symbol": "LEGACY"
+      },
+      {
+        "offset": 8,
+        "kind": "absolute16",
+        "symbol": "CB"
+      },
+      {
+        "offset": 10,
+        "kind": "relative8_words",
+        "symbol": "LEGACY"
+      },
+      {
+        "offset": 14,
+        "kind": "absolute16",
+        "symbol": "FRAME"
+      }
+    ],
+    "hooks": [
+      {
+        "address": 23544,
+        "expected": "5c36",
+        "replacement": "a000"
+      }
+    ]
+  }
+}
