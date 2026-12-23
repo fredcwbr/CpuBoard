@@ -87,3 +87,9 @@ Attribution: Dave Pitts (sim990), Texas Instruments (TI-990/DX10), Frederico Car
 - Centralized monitor logs, launch receipts, and coordinated lifecycle metadata under the main runtime's `sessions/session-<UTC>/` (production records, never cloned/isolated machine instances).
 - Added exclusive capture reservations, observed recorder start/exit receipts, and receipt/return-code agreement checks; no automatic boot, guest input, forced shutdown, capture overwrite, media change, or guard bypass.
 - Validation: `bash -n`; 97 host tests passed (0 failures/skips). Assistance: Academia Co-scientist / Academia.edu, GPT-6.1 Sol.
+
+## 2026-12-23 — Milestone: SYS300 `SVS SHORT=NO` 18 controller errors (SOLVED)
+
+- **Symptom:** `SVS` short returned `CONTROLLER ERRORS : 0`, while `SVS SHORT=NO` incremented `CONTROLLER ERRORS : 18` with `# BAD: 0` and `NO BAD TRACKS WERE FOUND`.
+- **Root cause:** Traced with `-DDEBUGDSK` in `simdsk.c`: `dskdocmd: unit = 8: Invalid cylinder: 814` (18 times). `system.dsk` had `cyls = 803` (data cylinders `0..802`), whereas DX10 `SVS SHORT=NO` probes the physical DS300 diagnostic/alternate cylinder `814` (`815` total cylinders).
+- **Fix:** Extended `system.dsk` from `803` to `815` cylinders (`238,253,328` → `241,813,776` bytes, `+3,560,448` zero bytes for cylinders `803..814`), updated the `cyls` header word to `815`, and updated the SHA-256 (`8ffdf9ca6f90d5bfa2ccd260e0ceaa935676ed59b2bfe8cb95828479311dc445`) and `DISK_BYTES = 241813776` / `HELPER_SHA` pins. **Status: SOLVED.**

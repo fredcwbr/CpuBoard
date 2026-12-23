@@ -82,3 +82,4 @@ Dave Pitts: sim990. Texas Instruments: TI-990/DX10/LPDSR. Frederico Carlos Wilhe
 - `session_runner.py` (v1.2): Coordinated monitor + owned `lprip` runner. Verifies `LP01-restart-isolated-spool.py` and `sys300_capture.py` hashes, runs preflight/launch safety checks, fingerprints `system.dsk` before/after, and records per-session start/stop/end receipts.
 - `sys300_capture.py` (`CAPTURE_API = 1`): Monitor recording library that creates/validates private (`0700`) session directories under `runtime/sessions/session-<UTC>` and writes exclusive (`O_EXCL`) JSON receipts.
 - `test_capture.py`: Host regression tests for `sys300_capture.py`.
+- **DS300 `system.dsk` geometry (SOLVED):** `system.dsk` is extended to `815` cylinders (`241,813,776` bytes, `cyls = 815` in header) so `SVS SHORT=NO` probing diagnostic cylinder `814` does not trigger `Invalid cylinder: 814` / `CONTROLLER ERRORS : 18` in `simdsk.c`.
