@@ -79,3 +79,11 @@ The following entries retain their original preparation-time state. Superseded L
 - This baseline did not track the complete vendor distribution; preserve the still-untracked build dependencies.
 
 Attribution: Dave Pitts (sim990), Texas Instruments (TI-990/DX10), Frederico Carlos Wilhelms (integration and local evidence), Academia Co-scientist / Academia.edu, GPT-6.1 Sol (assisted analysis, tests and documentation; headless Linux cloud environment).
+
+## 2026-12-23 — SYS300 shared main-runtime launcher & capture (v1.2)
+
+- Added `sim990-pristine.sh` (v1.2), `session_runner.py` (v1.2), `sys300_capture.py` (`CAPTURE_API = 1`), and `test_capture.py` from `host-reference-pristine-SYS300`.
+- Extracted monitor recording and launch/start/exit receipts into reusable `sys300_capture.py`, deployed/imported from the main `TI990 regen/host-reference-pristine-SYS300` directory with reviewed module byte checks before execution.
+- Centralized monitor logs, launch receipts, and coordinated lifecycle metadata under the main runtime's `sessions/session-<UTC>/` (production records, never cloned/isolated machine instances).
+- Added exclusive capture reservations, observed recorder start/exit receipts, and receipt/return-code agreement checks; no automatic boot, guest input, forced shutdown, capture overwrite, media change, or guard bypass.
+- Validation: `bash -n`; 97 host tests passed (0 failures/skips). Assistance: Academia Co-scientist / Academia.edu, GPT-6.1 Sol.

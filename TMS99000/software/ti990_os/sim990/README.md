@@ -75,3 +75,10 @@ Many vendor sources/headers/makefiles/ROMs were untracked in alpha's reviewed la
 ## Attribution and assistance
 
 Dave Pitts: sim990. Texas Instruments: TI-990/DX10/LPDSR. Frederico Carlos Wilhelms: integration, native configuration, execution and alpha evidence. Ralph Benzinger: xda99 used in the driver investigation. Academia Co-scientist / Academia.edu, GPT-6.1 Sol: assisted analysis, bounded implementation, tests and documentation in a headless Linux cloud environment. Cloud tests, user-reported alpha outcomes, and pending hardware acceptance are explicitly distinguished; no passcodes or private RAM/disk captures are included here.
+
+## SYS300 shared main-runtime launcher & capture (v1.2)
+
+- `sim990-pristine.sh` (v1.2): Reusable SYS300 launcher supporting `--launch` (default), `--check`, `--history`, and `--help`. Reads `CURRENT-BASELINE.json` and coordinates `lprip` + the main-primary monitor without autobooting.
+- `session_runner.py` (v1.2): Coordinated monitor + owned `lprip` runner. Verifies `LP01-restart-isolated-spool.py` and `sys300_capture.py` hashes, runs preflight/launch safety checks, fingerprints `system.dsk` before/after, and records per-session start/stop/end receipts.
+- `sys300_capture.py` (`CAPTURE_API = 1`): Monitor recording library that creates/validates private (`0700`) session directories under `runtime/sessions/session-<UTC>` and writes exclusive (`O_EXCL`) JSON receipts.
+- `test_capture.py`: Host regression tests for `sys300_capture.py`.
