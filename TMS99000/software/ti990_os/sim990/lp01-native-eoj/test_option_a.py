@@ -2,6 +2,7 @@
 Exercises the real D300C dispatch table AND real ring-buffer enqueue loop (>603C..>606E),
 including 140-byte ring-buffer full-pause/drain/resume with DLE (>10) on every boundary.
 """
+import os
 import subprocess
 import sys
 import tempfile
@@ -11,7 +12,7 @@ import patch
 import option_a
 from harness import CPU
 
-XAS99 = Path('/home/fred/co-scientist-outputs/CpuBoard/TMS99000/software/xdt99/xas99.py')
+XAS99 = Path(os.environ.get('XAS99', str(Path(__file__).resolve().parents[3] / 'xdt99/xas99.py')))
 
 
 class D300CRingRunner:

@@ -11,7 +11,7 @@ import patch
 
 ROOT=Path(__file__).resolve().parent
 WS=ROOT.parents[2]
-CPU_ROOT=Path(os.environ.get('EOJ_CPU_ROOT', str(WS/'co-scientist-outputs/Discuss - Build a full-sector DX10 installation-media experiment/CpuBoard/TMS99000')))
+CPU_ROOT=Path(os.environ.get('EOJ_CPU_ROOT', str(ROOT.parents[3])))
 _lib=None
 _build=None
 

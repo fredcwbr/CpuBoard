@@ -210,11 +210,12 @@ class CobolSource:
             expr, target = s[4:].split(" TO ", 1)
             self.put(target, self.expr(target) + self.expr(expr))
         elif s.startswith("DIVIDE "):
-            m = re.fullmatch(r"DIVIDE (.+) BY (.+) GIVING ([A-Z-]+) REMAINDER ([A-Z-]+)", s)
-            assert m
+            m = re.fullmatch(r"DIVIDE (.+) BY (.+) GIVING ([A-Z-]+)(?: REMAINDER ([A-Z-]+))?", s)
+            assert m, s
             q, r = divmod(self.expr(m[1]), self.expr(m[2]))
             self.put(m[3], q)
-            self.put(m[4], r)
+            if m[4]:
+                self.put(m[4], r)
         elif s.startswith("IF "):
             m = re.fullmatch(rf"IF ({OPERAND}) (NOT =|=|<|>) ({OPERAND}) (.+)", s)
             assert m, s
