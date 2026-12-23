@@ -152,6 +152,8 @@ def decode_option_a(raw: bytes):
 
 class TestOptionAD300C(unittest.TestCase):
     def test_xas99_cross_assembly_and_relocation(self):
+        if not XAS99.exists():
+            self.skipTest(f'xas99.py not found at {XAS99}; install xdt99 (https://github.com/endlos99/xdt99) or set XAS99')
         with tempfile.TemporaryDirectory(prefix='option-a-xas-') as tmp:
             tmp = Path(tmp)
             src = tmp / 'd300c_opt_a.asm'
@@ -163,6 +165,14 @@ class TestOptionAD300C(unittest.TestCase):
                 subprocess.run([sys.executable, str(XAS99), '-b', '-a', f'>{base:04X}', '-l', str(obj), '-o', str(out)], check=True, capture_output=True)
                 expected = bytes.fromhex(option_a.build_d300c_option_a(base=base)['extension_hex'])
                 self.assertEqual(out.read_bytes(), expected)
+            # Also cross-assemble build_worker_option_a at >0C1E
+            wsrc = tmp / 'worker_opt_a.asm'
+            wobj = tmp / 'worker_opt_a.obj'
+            wout = tmp / 'worker_opt_a.bin'
+            wsrc.write_text(option_a.build_worker_option_a(base=0)['source'])
+            subprocess.run([sys.executable, str(XAS99), '-R', '--quiet-opts', '-o', str(wobj), str(wsrc)], check=True, capture_output=True)
+            subprocess.run([sys.executable, str(XAS99), '-b', '-a', '>0C1E', '-l', str(wobj), '-o', str(wout)], check=True, capture_output=True)
+            self.assertEqual(wout.read_bytes(), bytes.fromhex(option_a.build_worker_option_a(base=0x0C1E)['extension_hex']))
 
     def test_lifecycle_and_escaping_full_ring_buffer(self):
         r = D300CRingRunner(enable=1, cb=0x09F6)
@@ -201,6 +211,135 @@ class TestOptionAD300C(unittest.TestCase):
         self.assertEqual(r0.run_op(0x0B, b'\x10E'), b'\x10E')
         self.assertEqual(r0.run_op(0x0D), b'\r\x0c')
         self.assertEqual(r0.run_op(0x01), b'\r\r')
+
+
+class WorkerOptionARunner:
+    """Executes real TMS9900 build_worker_option_a machine code on harness.CPU.
+
+    Stubbed layers (explicitly noted):
+    - DX10 supervisor I/O call dispatcher (*R10): stubbed in Python to record
+      output Write EOF (>0D) calls and simulate input-close / EOJ failures.
+    - OQ$COPY surrounding loop (>095A, >0680, >09E0, >0A34, >0AD8): treated as
+      return stop points; full DX10 kernel/filesystem is not emulated here.
+    """
+    WP = 0x2000
+    R9_CTL = 0x2200
+    R1_PRB = 0x2300
+    R2_OPRB = 0x2400
+    R10_STUB = 0x2500
+
+    def __init__(self, enable=1, luno=0xFFFE):
+        self.pkt = option_a.build_worker_option_a(base=0x0C1E, enable=enable, luno=luno)
+        self.sym = self.pkt['symbols']
+        self.cpu = CPU()
+        self.cpu.put(0x0C1E, bytes.fromhex(self.pkt['extension_hex']))
+        self.cpu.wp(self.WP)
+        # Flag masks at >0624 (input EOF/err bit) and >0626 (output EOJ err bit)
+        self.cpu.ww(0x0624, 0x2000)
+        self.cpu.ww(0x0626, 0x0400)
+        self.eoj_ops = []
+
+    def _run_from(self, entry_pc, r0=0, out_luno=7, r9_flags=0, iclose_fail=False, eoj_fail=False):
+        self.cpu.wp(self.WP)
+        self.cpu.pc = entry_pc
+        self.cpu.setreg(0, r0)
+        self.cpu.setreg(1, self.R1_PRB)
+        self.cpu.setreg(2, self.R2_OPRB)
+        self.cpu.setreg(9, self.R9_CTL)
+        self.cpu.setreg(10, self.R10_STUB)
+        self.cpu.ww(self.R9_CTL + 4, r9_flags)
+        self.cpu.m[self.R2_OPRB + 2] = 0x00
+        self.cpu.m[self.R2_OPRB + 3] = out_luno & 0xFF
+        stops = {0x095A, 0x0680, 0x09E0, 0x0A34, 0x0AD8}
+        for _ in range(200):
+            if self.cpu.pc in stops:
+                return self.cpu.pc
+            if self.cpu.pc == self.R10_STUB:
+                ret_table = self.cpu.reg(11)
+                target_id = self.cpu.rw(ret_table)
+                err_target = self.cpu.rw(ret_table + 2)
+                if target_id == 0x0A0E:  # ICLOSE
+                    self.cpu.pc = err_target if iclose_fail else (ret_table + 4)
+                elif target_id == 0x0C0A:  # Write EOF >0D
+                    self.eoj_ops.append((self.cpu.m[self.R2_OPRB + 2], self.cpu.m[self.R2_OPRB + 3]))
+                    self.cpu.pc = err_target if eoj_fail else (ret_table + 4)
+                else:
+                    raise AssertionError(f'unexpected *R10 target >{target_id:04X}')
+                continue
+            self.cpu.step()
+        raise AssertionError(f'worker did not reach stop PC; pc=>{self.cpu.pc:04X}')
+
+
+class TestOptionAWorker(unittest.TestCase):
+    def test_bs_seq_eof_0030_emits_single_eoj_and_blocks_duplicate(self):
+        w = WorkerOptionARunner(enable=1, luno=0xFFFE)
+        self.assertEqual(w._run_from(w.sym['START']), 0x095A)
+        self.assertEqual(w._run_from(w.sym['RDERR'], r0=0x0030), 0x0680)
+        self.assertEqual(w.cpu.rw(w.sym['SEEN']), 0xFFFF)
+        self.assertEqual(w.cpu.rw(w.sym['INERR']), 0x0000)
+        self.assertEqual(w._run_from(w.sym['FINAL'], out_luno=0x09), 0x09E0)
+        self.assertEqual(w.eoj_ops, [(0x0D, 0x09)])
+        # Repeated FINAL must not emit a duplicate >0D
+        self.assertEqual(w._run_from(w.sym['FINAL'], out_luno=0x09), 0x09E0)
+        self.assertEqual(w.eoj_ops, [(0x0D, 0x09)])
+
+    def test_non_0030_read_error_suppresses_eoj(self):
+        w = WorkerOptionARunner(enable=1, luno=0xFFFE)
+        w._run_from(w.sym['START'])
+        self.assertEqual(w._run_from(w.sym['RDERR'], r0=0x0021), 0x0680)
+        self.assertEqual(w.cpu.rw(w.sym['INERR']), 0xFFFF)
+        self.assertEqual(w._run_from(w.sym['FINAL'], out_luno=0x09), 0x09E0)
+        self.assertEqual(w.eoj_ops, [])
+
+    def test_input_close_error_suppresses_eoj(self):
+        w = WorkerOptionARunner(enable=1, luno=0xFFFE)
+        w._run_from(w.sym['START'])
+        w._run_from(w.sym['RDERR'], r0=0x0030)
+        self.assertEqual(w._run_from(w.sym['ICLOSE'], iclose_fail=True), 0x0680)
+        self.assertEqual(w.cpu.rw(w.sym['INERR']), 0xFFFF)
+        self.assertEqual(w._run_from(w.sym['FINAL'], out_luno=0x09), 0x09E0)
+        self.assertEqual(w.eoj_ops, [])
+
+    def test_dynamic_luno_exact_mismatch_disabled_and_r9_errors(self):
+        # Exact LUNO match vs mismatch
+        w_exact = WorkerOptionARunner(enable=1, luno=0x0005)
+        w_exact._run_from(w_exact.sym['START'])
+        w_exact._run_from(w_exact.sym['RDERR'], r0=0x0030)
+        w_exact._run_from(w_exact.sym['FINAL'], out_luno=0x06)
+        self.assertEqual(w_exact.eoj_ops, [])
+        w_exact._run_from(w_exact.sym['FINAL'], out_luno=0x05)
+        self.assertEqual(w_exact.eoj_ops, [(0x0D, 0x05)])
+        # Disabled (ENABLE=0)
+        w_dis = WorkerOptionARunner(enable=0, luno=0xFFFE)
+        w_dis._run_from(w_dis.sym['START'])
+        w_dis._run_from(w_dis.sym['RDERR'], r0=0x0030)
+        w_dis._run_from(w_dis.sym['FINAL'], out_luno=0x05)
+        self.assertEqual(w_dis.eoj_ops, [])
+        # R9 error mask >1700 suppresses EOJ
+        w_r9 = WorkerOptionARunner(enable=1, luno=0xFFFE)
+        w_r9._run_from(w_r9.sym['START'])
+        w_r9._run_from(w_r9.sym['RDERR'], r0=0x0030)
+        w_r9._run_from(w_r9.sym['FINAL'], out_luno=0x05, r9_flags=0x0100)
+        self.assertEqual(w_r9.eoj_ops, [])
+
+    def test_repeated_activation_resets_state_between_jobs(self):
+        w = WorkerOptionARunner(enable=1, luno=0xFFFE)
+        # Job 1: OK
+        w._run_from(w.sym['START'])
+        w._run_from(w.sym['RDERR'], r0=0x0030)
+        w._run_from(w.sym['FINAL'], out_luno=0x0A)
+        # Job 2: OK on a different dynamic LUNO
+        w._run_from(w.sym['START'])
+        self.assertEqual(w.cpu.rw(w.sym['SEEN']), 0)
+        self.assertEqual(w.cpu.rw(w.sym['TRIED']), 0)
+        self.assertEqual(w.cpu.rw(w.sym['INERR']), 0)
+        w._run_from(w.sym['RDERR'], r0=0x0030)
+        w._run_from(w.sym['FINAL'], out_luno=0x0B)
+        # Job 3: Read error -> suppressed
+        w._run_from(w.sym['START'])
+        w._run_from(w.sym['RDERR'], r0=0x0015)
+        w._run_from(w.sym['FINAL'], out_luno=0x0C)
+        self.assertEqual(w.eoj_ops, [(0x0D, 0x0A), (0x0D, 0x0B)])
 
 
 if __name__ == '__main__':

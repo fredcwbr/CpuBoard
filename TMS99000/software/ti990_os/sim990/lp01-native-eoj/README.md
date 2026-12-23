@@ -1,3 +1,18 @@
+# Native DX10 LP01 End-of-Print (`lp01-framed-eoj/1`, Option A)
+
+> **Authoritative Status (2026-12-23):** This status banner supersedes the earlier Dec 20 offline 6×FF candidate notes below. **Option A (`lp01-framed-eoj/1`)** (`option_a.py`, `test_option_a.py`, `install_lp01_eoj.py`, `catalog.py`) has been installed on `SYS300` (`D300` / `D300C` + `OQ$COPY`), verified live across 4 concurrent VDT911 sessions (`ST01`–`ST04`) with [**`lprip`**](https://github.com/fredcwbr/lprip) (`--native-mode framed-eoj`), and promoted to the new `host-reference-pristine-SYS300` baseline (`77805ca4...`).
+>
+> - **Guest/Host Mode Pairing:** Enabled Option A guest (`ENABLE=1`) pairs with `lprip serve --native-mode framed-eoj`. Disabled/legacy guest (`ENABLE=0`) pairs with `lprip`'s default `--native-mode plain`. Primary startup launcher (`LP01-start-pristine.sh`) launch-mode update remains a separate reviewed step.
+> - **Installer (`install_lp01_eoj.py`):** Fail-closed format-validated `S$PROGA`/`S$IMAGES` installer using bundled `catalog.py`. Accepts only the explicit experimental `--target` (or `--allow-tmp-test` on temp copies) and intentionally refuses protected primary/recovery disks.
+> - **Portable Test Prerequisites:**
+>   - `python3 -B -m unittest test_option_a.py -v` runs 3 Option A `D300C` driver tests + 5 Option A `OQ$COPY` worker tests (stubbing `*R10` supervisor I/O and surrounding loop; `xas99.py` cross-assembly skips gracefully if `xdt99` <https://github.com/endlos99/xdt99> is not installed or `XAS99` is unset).
+>   - Legacy 6×FF baseline suite (38 tests on the old 154-byte worker): `EOJ_LPRIP_SRC=/path/to/lprip/src python3 -B -m unittest test_eoj.py -v`.
+> - **Completion Caveats Preserved:** Sealing on `EOJ + CLOSE` proves transport-envelope completion only (`application_exit: null`), not supervisor CLOSE status or physical printer drain; historical SCI F1 / foreground-return caveats remain separate.
+
+---
+
+## Historical Section — Initial Offline 6×FF Candidate (2026-12-20, Superseded by Option A Above)
+
 # Offline native PRINT end-marker patch experiment
 
 **December 20, 2026 · experimental · disabled by default · NOT an installation kit**
