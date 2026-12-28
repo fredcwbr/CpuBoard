@@ -42,7 +42,7 @@
 
 #define MEMSIZE 2*1024*1024	/* Maximum size of physical memory */
 
-#define MAXDEVICES 20		/* Number of devices permitted */
+#define MAXDEVICES 48		/* Total slots, including implicit CI/CO */
 #define MAXVIEW 100		/* Number of messages in view panel */
 
 #define TOPLINE       1

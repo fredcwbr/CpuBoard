@@ -14,16 +14,17 @@
  *     Segment 0: logical < L0  -> phys = B0 + logical
  *     Segment 1: logical < L1  -> phys = B1 + logical
  *     Segment 2: logical < L2  -> phys = B2 + logical
- * - Optional 2 KB Boot ROM overlay at 0xF800..0xFFFF
- * - Optional TILINE I/O window at 0xFF00..0xFF1F (DS10 disk controller, etc.)
+ * - Optional 1 KB boot ROM overlay at 0xFC00..0xFFFF
+ * - Up to four nonoverlapping TILINE register ranges in 0xF800..0xFBFF
  */
 
 #define TI990_PHYS_RAM_SIZE   (192u * 1024u)
 #define TI990_MMU_CRU_BASE    0x0FD0u  /* CRU R12 = 0x1FA0 */
 #define TI990_TPCS_IO_BASE    0xF800u  /* Standard TI-990/10 WD800/DS10 TPCS */
 #define TI990_TPCS_IO_END     0xF80Fu
-#define TI990_TILINE_IO_BASE  0xFF00u  /* Secondary TILINE I/O alias */
+#define TI990_TILINE_IO_BASE  0xFF00u  /* Deprecated constant; NOT an I/O alias */
 #define TI990_TILINE_IO_END   0xFF1Fu
+#define TI990_IO_SLOTS        4u
 #define TI990_BOOT_ROM_BASE   0xFC00u  /* 1 KB TI-990/10 Boot ROM (0xFC00..0xFFFF) */
 #define TI990_BOOT_ROM_SIZE   0x0400u  /* 1 KB */
 
@@ -31,6 +32,13 @@ typedef uint16_t (*ti990_io_read_fn)(void *ctx, uint16_t addr);
 typedef void     (*ti990_io_write_fn)(void *ctx, uint16_t addr, uint16_t val);
 typedef uint8_t  (*ti990_phys_read_fn)(void *ctx, uint32_t phys_addr);
 typedef void     (*ti990_phys_write_fn)(void *ctx, uint32_t phys_addr, uint8_t val);
+
+typedef struct ti990_io_slot {
+    uint16_t base, end;
+    ti990_io_read_fn read;
+    ti990_io_write_fn write;
+    void *ctx;
+} ti990_io_slot_t;
 
 typedef struct ti990_map_file {
     uint16_t limit[3];  /* Upper logical byte limit for segments 0..2 */
@@ -56,6 +64,7 @@ typedef struct ti990_mmu {
     ti990_io_read_fn  io_read;
     ti990_io_write_fn io_write;
     void             *io_ctx;
+    ti990_io_slot_t   io_slots[TI990_IO_SLOTS];
 
     /* Optional paged physical RAM backend (e.g. 512 KB MicroSD pager) */
     ti990_phys_read_fn  phys_read;
@@ -67,6 +76,8 @@ void     ti990_mmu_init(ti990_mmu_t *mmu, uint8_t *phys_ram, size_t phys_ram_siz
 void     ti990_mmu_attach(tms99000_cpu_t *cpu, ti990_mmu_t *mmu);
 void     ti990_mmu_set_boot_rom(ti990_mmu_t *mmu, const uint8_t *rom, bool enable);
 void     ti990_mmu_set_io(ti990_mmu_t *mmu, ti990_io_read_fn r, ti990_io_write_fn w, void *ctx);
+bool     ti990_mmu_add_io(ti990_mmu_t *mmu, uint16_t base, uint16_t length,
+                         ti990_io_read_fn r, ti990_io_write_fn w, void *ctx);
 void     ti990_mmu_set_phys_bus(ti990_mmu_t *mmu, ti990_phys_read_fn r, ti990_phys_write_fn w,
                                 void *ctx, size_t total_size);
 

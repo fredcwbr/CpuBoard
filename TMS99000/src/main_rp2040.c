@@ -25,6 +25,8 @@ static uint8_t phys_ram[TI990_PHYS_RAM_SIZE];
 static tms99000_cpu_t  cpu;
 static ti990_mmu_t     mmu;
 static ti990_ds10_t    ds10;
+static ti990_ds10_t    ds10_secondary;
+static ti990_exfat_bank_t disk_banks[2];
 static ti990_sd_t      sd;
 static ti990_exfat_t   exfat;
 static ti990_pager_t   pager;
@@ -79,13 +81,21 @@ int main(void) {
     ti990_mmu_attach(&cpu, &mmu);
 
     /* Attach TILINE DS10 Disk Controller:
-     *   1. MicroSD SPI0 with exFAT multi-disk (DS10_0.DSK .. DS10_3.DSK)
+     *   1. MicroSD SPI0 with exFAT multi-disk (DS10_0.DSK .. DS10_7.DSK)
      *   2. Raw MicroSD SPI0 (if no exFAT filesystem)
      *   3. 15 MB QSPI Flash XIP fallback (if no MicroSD card)
      */
     ti990_ds10_init(&ds10, (const uint8_t *)RP2040_DS10_FLASH_XIP_ADDR,
                     RP2040_DS10_FLASH_SIZE, &mmu);
     ti990_ds10_set_cpu(&ds10, &cpu);
+    (void)ti990_ds10_configure(&ds10, 0xF800u, 13u, true);
+    ti990_ds10_init(&ds10_secondary, NULL, 0u, &mmu);
+    ti990_ds10_set_cpu(&ds10_secondary, &cpu);
+    (void)ti990_ds10_configure(&ds10_secondary, 0xF820u, 12u, true);
+    for (uint8_t u = 0; u < DS10_MAX_UNITS; u++) {
+        (void)ti990_ds10_set_unit(&ds10, u, &ti990_geometry_wd500, u == 0u, false);
+        (void)ti990_ds10_set_unit(&ds10_secondary, u, &ti990_geometry_ds300, false, false);
+    }
     bool sd_ok = false;
     unsigned sd_tries = 0;
     for (sd_tries = 1u; sd_tries <= 3u; sd_tries++) {
@@ -113,7 +123,10 @@ int main(void) {
                 }
             }
             exfat_units = ti990_exfat_auto_attach(&exfat);
-            ti990_ds10_set_backend(&ds10, ti990_exfat_ds10_read, ti990_exfat_ds10_write, &exfat);
+            if (!ti990_exfat_bind_bank(&disk_banks[0], &exfat, 0u, &ds10) ||
+                !ti990_exfat_bind_bank(&disk_banks[1], &exfat, 4u, &ds10_secondary)) {
+                panic("Invalid dual-controller exFAT bank configuration");
+            }
 
             static const struct { const char *name; uint32_t size; } swap_candidates[] = {
                 /* Cap 1 MB swap files at 960 KB (0xF0000) to stay strictly below TILINE I/O (0xF8000..0xFFFFF) */
@@ -153,6 +166,10 @@ int main(void) {
         }
     }
     ti990_mmu_set_io(&mmu, ti990_ds10_io_read, ti990_ds10_io_write, &ds10);
+    if (!ti990_mmu_add_io(&mmu, 0xF820u, 16u,
+                         ti990_ds10_io_read, ti990_ds10_io_write, &ds10_secondary)) {
+        panic("Overlapping TILINE controller address");
+    }
 
     /* Attach 4-Channel CRU UART Mux + TI-990/10 CRU Mapper (0x1FA0) */
     ti990_mux_init(&mux, pico_tx, pico_rx, NULL);
@@ -180,13 +197,14 @@ int main(void) {
                (unsigned)(TI990_PHYS_RAM_SIZE / 1024u));
     }
     if (exfat_ok) {
-        printf("  DS10: MicroSD exFAT (%u/4 units mounted, try=%u, dirty=%s)\r\n",
+        printf("  DISK: MicroSD exFAT (%u/8 units mounted, try=%u, dirty=%s)\r\n",
                (unsigned)exfat_units, sd_tries, exfat_dirty ? "YES" : "no");
     } else if (sd_ok) {
         printf("  DS10: MicroSD SPI0 (%s, raw 256B/sector mapped)\r\n", sd.sdhc ? "SDHC/SDXC" : "SDSC");
     } else {
         printf("  DS10: 15 MB QSPI Flash XIP @ 0x%08X (no SD detected)\r\n", (unsigned)RP2040_DS10_FLASH_XIP_ADDR);
     }
+    printf("  TPCS: C0 >F800 IRQ13; C1 >F820 IRQ12; four units per controller\r\n");
     if (ds1307_valid) {
         printf("  RTC : 120 Hz IRQ5 + HW-111 DS1307 (I2C1 GP26/27: %04u-%02u-%02u %02u:%02u:%02u)\r\n",
                (unsigned)dt.year, (unsigned)dt.month, (unsigned)dt.day,

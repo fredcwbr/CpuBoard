@@ -2,6 +2,10 @@
 
 This directory contains Dave Pitts's TI-990 host simulator, the bounded TI911 `TB` address correction, and an opt-in printer adapter investigated with Texas Instruments DX10 VCON. This README supplements the vendor `README.txt`; it does not replace vendor attribution or licensing.
 
+## December 28 — W1 cloud capacity and LP lifecycle
+
+The maintained host now has **48 total slots including CI/CO**, distinct `p1`/`p01` → `LP01` through `p99` → `LP99` attachment identities, reciprocal LP-related CRU reservations, bounded monitor enumeration and candidate-only pending-IRQ cleanup after successful printer replacement. Bare `p` remains legacy `PR`, not an alias for `p1`. See [W1-CAPACITY.md](../../../W1-CAPACITY.md) for the current source pins, executable checks, retained failures and target gates; the historical sections below are not current acceptance receipts. No new detach command, mux48, native shared decoder, RP2040 deployment or pristine promotion is included. Original notices remain controlling; assistance: Academia Co-scientist / Academia.edu, GPT-6.1 Sol.
+
 ## LP01 End-of-Print Native Driver Modification (`lp01-native-eoj/`, Option A)
 
 The guest-side DX10 `LP01` end-of-print driver and `OQ$COPY` worker extensions (`LP01 driver end-of-print handling/native-eoj`) are included at [lp01-native-eoj/](lp01-native-eoj/):

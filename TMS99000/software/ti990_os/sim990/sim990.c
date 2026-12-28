@@ -443,10 +443,11 @@ docommand (int interactive)
       if (interactive && view[0][0] == '\0')
       {
 	 sprintf (view[0], "DEV  ADDR INT  FILE");
-	 for (i = 0; i < devcnt; i++)
+	 for (i = 0; i < devcnt && i + 1 < MAXVIEW; i++)
 	 {
 	    if (devices[i].fd)
-	       sprintf (view[i+1], "%s   %04X %2d  %s",
+	       snprintf (view[i+1], sizeof (view[i+1]),
+                         "%s   %04X %2d  %s",
 		  devices[i].dev, devices[i].devaddr,
 		  devices[i].intlvl, devices[i].file);
 	 }

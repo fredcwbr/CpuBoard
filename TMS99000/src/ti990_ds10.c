@@ -1,21 +1,53 @@
 #include "ti990_ds10.h"
 #include <string.h>
-#ifdef PICO_ON_DEVICE
-#include <stdio.h>
-#endif
+
+/* Academia Co-scientist: dual-controller candidate; see DUAL-TILINE.md.
+ * CPU IRQ delivery remains the core's pending-event model, not timed hardware.
+ */
+const ti990_disk_geometry_t ti990_geometry_wd500 = {150u, 4u, 32u, 256u, 0u};
+const ti990_disk_geometry_t ti990_geometry_ds300 = {803u, 19u, 61u, 256u, 0u};
+
+static bool valid_geometry(const ti990_disk_geometry_t *g) {
+    return g && g->cylinders && g->cylinders <= 2047u && g->heads &&
+           g->heads <= 31u && g->sectors && g->sectors <= 255u &&
+           g->sector_bytes == DS10_SECTOR_SIZE && g->overhead == 0u;
+}
 
 void ti990_ds10_init(ti990_ds10_t *ds, const uint8_t *flash_base, size_t image_size, ti990_mmu_t *mmu) {
     memset(ds, 0, sizeof(*ds));
     ds->flash_base = flash_base;
     ds->image_size = image_size;
     ds->mmu = mmu;
-    ds->regs[0] = 0x0000u;                    /* W0: Drive Status = Online & Ready */
-    ds->regs[7] = DS10_STAT_IDLE | DS10_STAT_COMPLETE; /* W7: Controller IDLE | COMP */
+    ds->io_base = TI990_TPCS_IO_BASE;
+    ds->irq_level = 13u;
+    for (unsigned u = 0; u < DS10_MAX_UNITS; u++) {
+        ds->geometry[u] = ti990_geometry_wd500;
+        ds->ready[u] = true; /* compatibility for existing external backends */
+    }
+    ds->regs[7] = DS10_STAT_IDLE | DS10_STAT_COMPLETE;
 }
 
-void ti990_ds10_set_cpu(ti990_ds10_t *ds, tms99000_cpu_t *cpu) {
-    ds->cpu = cpu;
+bool ti990_ds10_configure(ti990_ds10_t *ds, uint16_t base, uint8_t irq, bool one_hot) {
+    if (!ds || base < TI990_TPCS_IO_BASE || base > 0xFBF0u ||
+        (base & 15u) || irq < 2u || irq > 15u) return false;
+    ds->io_base = base;
+    ds->irq_level = irq;
+    ds->one_hot_units = one_hot;
+    return true;
 }
+
+bool ti990_ds10_set_unit(ti990_ds10_t *ds, uint8_t unit,
+                        const ti990_disk_geometry_t *geometry, bool ready, bool read_only) {
+    if (!ds || unit >= DS10_MAX_UNITS || !valid_geometry(geometry)) return false;
+    ds->geometry[unit] = *geometry;
+    ds->ready[unit] = ready;
+    ds->read_only[unit] = read_only;
+    /* A changed medium must never inherit an old cached sector. */
+    memset(ds->cache, 0, sizeof(ds->cache));
+    return true;
+}
+
+void ti990_ds10_set_cpu(ti990_ds10_t *ds, tms99000_cpu_t *cpu) { ds->cpu = cpu; }
 
 void ti990_ds10_set_backend(ti990_ds10_t *ds, ds10_sector_read_fn r, ds10_sector_write_fn w, void *ctx) {
     ds->ext_read = r;
@@ -23,11 +55,16 @@ void ti990_ds10_set_backend(ti990_ds10_t *ds, ds10_sector_read_fn r, ds10_sector
     ds->ext_ctx = ctx;
 }
 
+static uint32_t sector_count(const ti990_disk_geometry_t *g) {
+    return (uint32_t)g->cylinders * g->heads * g->sectors;
+}
+
 bool ti990_ds10_read_sector(const ti990_ds10_t *ds, uint8_t unit, uint32_t lba, uint8_t out[DS10_SECTOR_SIZE]) {
-    if (ds->ext_read) {
-        return ds->ext_read(ds->ext_ctx, unit, lba, out);
-    }
-    (void)unit;
+    if (!ds || unit >= DS10_MAX_UNITS || !ds->ready[unit] ||
+        lba >= sector_count(&ds->geometry[unit])) return false;
+    if (ds->ext_read) return ds->ext_read(ds->ext_ctx, unit, lba, out);
+    /* The XIP fallback is ONE medium; never alias units 1..3 onto it. */
+    if (unit != 0u) return false;
     for (uint8_t i = 0; i < DS10_DIRTY_CACHE_SLOTS; i++) {
         if (ds->cache[i].valid && ds->cache[i].lba == lba) {
             memcpy(out, ds->cache[i].data, DS10_SECTOR_SIZE);
@@ -35,23 +72,17 @@ bool ti990_ds10_read_sector(const ti990_ds10_t *ds, uint8_t unit, uint32_t lba, 
         }
     }
     size_t offset = (size_t)lba * DS10_SECTOR_SIZE;
-    if (!ds->flash_base || offset + DS10_SECTOR_SIZE > ds->image_size) {
-        memset(out, 0, DS10_SECTOR_SIZE);
-        return false;
-    }
+    if (!ds->flash_base || offset + DS10_SECTOR_SIZE > ds->image_size) return false;
     memcpy(out, ds->flash_base + offset, DS10_SECTOR_SIZE);
     return true;
 }
 
 bool ti990_ds10_write_sector(ti990_ds10_t *ds, uint8_t unit, uint32_t lba, const uint8_t in[DS10_SECTOR_SIZE]) {
-    if (ds->ext_write) {
-        return ds->ext_write(ds->ext_ctx, unit, lba, in);
-    }
-    (void)unit;
-    size_t offset = (size_t)lba * DS10_SECTOR_SIZE;
-    if (offset + DS10_SECTOR_SIZE > ds->image_size) {
-        return false;
-    }
+    if (!ds || unit >= DS10_MAX_UNITS || !ds->ready[unit] || ds->read_only[unit] ||
+        lba >= sector_count(&ds->geometry[unit])) return false;
+    if (ds->ext_write) return ds->ext_write(ds->ext_ctx, unit, lba, in);
+    if (ds->ext_read || unit != 0u || !ds->flash_base ||
+        (size_t)lba * DS10_SECTOR_SIZE + DS10_SECTOR_SIZE > ds->image_size) return false;
     for (uint8_t i = 0; i < DS10_DIRTY_CACHE_SLOTS; i++) {
         if (ds->cache[i].valid && ds->cache[i].lba == lba) {
             memcpy(ds->cache[i].data, in, DS10_SECTOR_SIZE);
@@ -66,134 +97,120 @@ bool ti990_ds10_write_sector(ti990_ds10_t *ds, uint8_t unit, uint32_t lba, const
     return true;
 }
 
-static void execute_tpcs_command(ti990_ds10_t *ds) {
-    uint8_t  cmd      = (uint8_t)((ds->regs[1] >> 8) & 0x07u);
-    uint32_t head     = (uint32_t)(ds->regs[1] & 0x3Fu);
-    uint32_t sector   = (uint32_t)(ds->regs[2] & 0xFFu);
-    uint32_t cyl      = (uint32_t)(ds->regs[3] & 0x03FFu);
-    if (cyl >= DS10_CYLINDERS) cyl = 0u;
-    uint32_t byte_len = (uint32_t)ds->regs[4];
-    uint32_t dma_addr = (((uint32_t)(ds->regs[6] & 0x00FFu)) << 16) | (uint32_t)ds->regs[5];
-    uint8_t  unit     = (uint8_t)((ds->regs[6] >> 8) & 0x03u);
-    uint32_t lba      = (cyl * DS10_HEADS + head) * DS10_SECTORS_PER_TRACK + sector;
-    uint8_t  sec_buf[DS10_SECTOR_SIZE];
-
-    ds->regs[0] = 0x0000u; /* W0: Drive Status = Online & Ready */
-
-    switch (cmd) {
-    case DS10_CMD_STORE_REGS: {
-        /* Write 3 DS10 geometry words to DMA addr (matching sim990/simdsk.c) */
-        uint16_t geom[3] = {
-            (uint16_t)((DS10_SECTORS_PER_TRACK * DS10_SECTOR_SIZE) >> 1),
-            (uint16_t)((DS10_SECTORS_PER_TRACK << 8) | 0x08u),
-            (uint16_t)((DS10_HEADS << 11) | DS10_CYLINDERS)
-        };
-        uint32_t slen = (byte_len == 0u) ? 6u : byte_len;
-        for (uint32_t i = 0; i < 3u && (i * 2u) < slen; i++) {
-            ti990_mmu_dma_write_byte(ds->mmu, dma_addr + i * 2u, (uint8_t)(geom[i] >> 8));
-            ti990_mmu_dma_write_byte(ds->mmu, dma_addr + i * 2u + 1u, (uint8_t)(geom[i] & 0xFFu));
-        }
-        ds->regs[7] |= DS10_STAT_IDLE | DS10_STAT_COMPLETE;
-        break;
-    }
-    case DS10_CMD_RESTORE:
-    case DS10_CMD_SEEK:
-    case DS10_CMD_FORMAT:
-        ds->regs[7] |= DS10_STAT_IDLE | DS10_STAT_COMPLETE;
-        break;
-    case DS10_CMD_READ:
-    case DS10_CMD_READ_UNFMT: {
-        uint32_t remaining = byte_len;
-        uint32_t cur_lba = lba;
-        uint32_t cur_dma = dma_addr;
-        while (remaining > 0u) {
-            if (!ti990_ds10_read_sector(ds, unit, cur_lba, sec_buf)) {
-#ifdef PICO_ON_DEVICE
-                printf("\r\n[DS10 RD FAIL unit=%u lba=%lu dma=%06lX]\r\n",
-                       (unsigned)unit, (unsigned long)cur_lba, (unsigned long)cur_dma);
-                fflush(stdout);
-#endif
-                ds->regs[7] |= DS10_STAT_IDLE | DS10_STAT_COMPLETE | DS10_STAT_ERROR;
-                return;
-            }
-            uint32_t chunk = (remaining < DS10_SECTOR_SIZE) ? remaining : DS10_SECTOR_SIZE;
-            for (uint32_t i = 0; i < chunk; i++) {
-                ti990_mmu_dma_write_byte(ds->mmu, cur_dma + i, sec_buf[i]);
-            }
-            cur_lba++;
-            cur_dma += chunk;
-            remaining -= chunk;
-            ds->read_count++;
-        }
-        ds->regs[7] |= DS10_STAT_IDLE | DS10_STAT_COMPLETE;
-        break;
-    }
-    case DS10_CMD_WRITE: {
-        uint32_t remaining = byte_len;
-        uint32_t cur_lba = lba;
-        uint32_t cur_dma = dma_addr;
-        while (remaining > 0u) {
-            memset(sec_buf, 0, sizeof(sec_buf));
-            uint32_t chunk = (remaining < DS10_SECTOR_SIZE) ? remaining : DS10_SECTOR_SIZE;
-            for (uint32_t i = 0; i < chunk; i++) {
-                sec_buf[i] = ti990_mmu_dma_read_byte(ds->mmu, cur_dma + i);
-            }
-            if (!ti990_ds10_write_sector(ds, unit, cur_lba, sec_buf)) {
-#ifdef PICO_ON_DEVICE
-                printf("\r\n[DS10 WR FAIL unit=%u lba=%lu dma=%06lX]\r\n",
-                       (unsigned)unit, (unsigned long)cur_lba, (unsigned long)cur_dma);
-                fflush(stdout);
-#endif
-                ds->regs[7] |= DS10_STAT_IDLE | DS10_STAT_COMPLETE | DS10_STAT_ERROR;
-                return;
-            }
-            cur_lba++;
-            cur_dma += chunk;
-            remaining -= chunk;
-            ds->write_count++;
-        }
-        ds->regs[7] |= DS10_STAT_IDLE | DS10_STAT_COMPLETE;
-        break;
-    }
-    default:
-        ds->regs[7] |= DS10_STAT_IDLE | DS10_STAT_COMPLETE;
-        break;
-    }
+static void fail_command(ti990_ds10_t *ds, uint16_t drive_status, uint16_t error) {
+    ds->regs[0] |= drive_status;
+    ds->regs[7] |= DS10_STAT_IDLE | DS10_STAT_COMPLETE | DS10_STAT_ERROR | error;
 }
 
-static uint16_t ds10_reg_idx(uint16_t addr) {
-    if (addr >= TI990_TPCS_IO_BASE && addr <= TI990_TPCS_IO_END) {
-        return (uint16_t)((addr - TI990_TPCS_IO_BASE) >> 1);
+static bool selected_unit(const ti990_ds10_t *ds, uint8_t *unit) {
+    unsigned select = (ds->regs[6] >> 8) & 15u;
+    if (!ds->one_hot_units) {
+        if (select >= DS10_MAX_UNITS) return false;
+        *unit = (uint8_t)select;
+        return true;
     }
-    return (uint16_t)((addr - TI990_TILINE_IO_BASE) >> 1);
+    for (unsigned u = 0; u < DS10_MAX_UNITS; u++) {
+        if (select == (8u >> u)) { *unit = (uint8_t)u; return true; }
+    }
+    return false; /* zero select or multiple select is not a unit */
+}
+
+static void execute_tpcs_command(ti990_ds10_t *ds) {
+    unsigned cmd = (ds->regs[1] >> 8) & 7u;
+    uint32_t head = ds->regs[1] & 63u;
+    uint32_t sector = ds->regs[2] & 255u;
+    uint32_t cyl = ds->regs[3];
+    uint32_t length = ds->regs[4];
+    uint32_t dma = ((uint32_t)(ds->regs[6] & 31u) << 16) | ds->regs[5];
+    uint8_t unit = 0;
+    ds->regs[0] = 0u;
+    if (!selected_unit(ds, &unit) || !ds->ready[unit]) {
+        fail_command(ds, 0x8001u, 1u); return;
+    }
+    const ti990_disk_geometry_t *g = &ds->geometry[unit];
+    if (ds->read_only[unit]) ds->regs[0] |= 0x2000u;
+    if (cmd != DS10_CMD_STORE_REGS && cmd != DS10_CMD_RESTORE) {
+        if (cyl >= g->cylinders || (cmd != DS10_CMD_SEEK &&
+            (head >= g->heads || sector >= g->sectors))) {
+            fail_command(ds, 0x0400u, 1u); return;
+        }
+    }
+    /* Only implemented operations may succeed; no fake formatting/ECC. */
+    if (cmd == DS10_CMD_FORMAT || cmd == DS10_CMD_WRITE_UNFMT || cmd == DS10_CMD_READ_UNFMT) {
+        fail_command(ds, 0u, 0x0100u); return;
+    }
+    if (cmd == DS10_CMD_SEEK || cmd == DS10_CMD_RESTORE) {
+        ds->regs[7] |= DS10_STAT_IDLE | DS10_STAT_COMPLETE; return;
+    }
+    /* Legacy init retains its historical STORE_REGS length-zero convenience.
+     * Configured hardware mode instead honors the explicit count. */
+    if (cmd == DS10_CMD_STORE_REGS && !length && !ds->one_hot_units) length = 6u;
+    uint32_t actual = cmd == DS10_CMD_STORE_REGS && length > 6u ? 6u : length;
+    if ((dma & 1u) || (length & 1u) || !ds->mmu ||
+        dma > ds->mmu->phys_ram_size || actual > ds->mmu->phys_ram_size - dma) {
+        fail_command(ds, 0u, 0x0080u); return;
+    }
+    if (cmd == DS10_CMD_STORE_REGS) {
+        uint16_t words[3] = {
+            (uint16_t)((g->sectors * (g->sector_bytes + g->overhead)) >> 1),
+            (uint16_t)((g->sectors << 8) | (g->overhead >> 1)),
+            (uint16_t)((g->heads << 11) | g->cylinders)
+        };
+        for (uint32_t i = 0; i < actual; i++)
+            ti990_mmu_dma_write_byte(ds->mmu, dma + i,
+                (uint8_t)(words[i / 2] >> ((i & 1u) ? 0u : 8u)));
+    } else {
+        uint32_t lba = (cyl * g->heads + head) * g->sectors + sector;
+        uint32_t count = (length + DS10_SECTOR_SIZE - 1u) / DS10_SECTOR_SIZE;
+        if (count > sector_count(g) - lba) { fail_command(ds, 0x0400u, 1u); return; }
+        if (cmd == DS10_CMD_WRITE && ds->read_only[unit]) { fail_command(ds, 0x2000u, 1u); return; }
+        uint8_t buffer[DS10_SECTOR_SIZE];
+        while (length) {
+            uint32_t chunk = length < DS10_SECTOR_SIZE ? length : DS10_SECTOR_SIZE;
+            if (cmd == DS10_CMD_READ) {
+                if (!ti990_ds10_read_sector(ds, unit, lba, buffer)) { fail_command(ds, 0u, 0x0040u); return; }
+                if (!(ds->regs[1] & 0x0800u)) {
+                    for (uint32_t i = 0; i < chunk; i++) ti990_mmu_dma_write_byte(ds->mmu, dma + i, buffer[i]);
+                    dma += chunk;
+                }
+                ds->read_count++;
+            } else {
+                memset(buffer, 0, sizeof(buffer)); /* reference short-write zero fill */
+                for (uint32_t i = 0; i < chunk; i++) buffer[i] = ti990_mmu_dma_read_byte(ds->mmu, dma + i);
+                if (!ti990_ds10_write_sector(ds, unit, lba, buffer)) { fail_command(ds, 0u, 0x0040u); return; }
+                dma += chunk;
+                ds->write_count++;
+            }
+            length -= chunk;
+            lba++;
+        }
+    }
+    ds->regs[7] |= DS10_STAT_IDLE | DS10_STAT_COMPLETE;
+}
+
+static unsigned register_index(const ti990_ds10_t *ds, uint16_t addr) {
+    if ((addr & 1u) || addr < ds->io_base || addr > ds->io_base + 14u) return 8u;
+    return (addr - ds->io_base) / 2u;
 }
 
 uint16_t ti990_ds10_io_read(void *ctx, uint16_t addr) {
-    const ti990_ds10_t *ds = (const ti990_ds10_t *)ctx;
-    uint16_t idx = ds10_reg_idx(addr);
-    if (idx < 8u) return ds->regs[idx];
-    return 0u;
+    const ti990_ds10_t *ds = ctx;
+    unsigned index = register_index(ds, addr);
+    return index < 8u ? ds->regs[index] : 0u;
 }
 
 void ti990_ds10_io_write(void *ctx, uint16_t addr, uint16_t val) {
-    ti990_ds10_t *ds = (ti990_ds10_t *)ctx;
-    uint16_t idx = ds10_reg_idx(addr);
-    if (idx < 8u) {
-        ds->regs[idx] = val;
-        /* TI-990 TPCS triggers command when W7 (0xF80E) is written with IDLE (0x8000) == 0 */
-        if (idx == 7u && (val & DS10_STAT_IDLE) == 0u) {
-            bool int_en = (val & DS10_STAT_INT_EN) != 0u;
-            execute_tpcs_command(ds);
-            ds->regs[7] &= (uint16_t)~DS10_STAT_INT_EN;
-            if (int_en && ds->cpu) {
-                tms99000_set_irq(ds->cpu, 13u, true); /* TI-990/10 DS10 IRQ Level 13 */
-            }
-        } else if (idx == 0u && (val & 0x000Fu) != 0u) {
-            /* W0 low nibble (0x0008..0x0001) enables Seek-Complete Attention (W0 bits 7..4: 0x0080..0x0010) */
-            ds->regs[0] |= (uint16_t)((val & 0x000Fu) << 4);
-            if (ds->cpu) {
-                tms99000_set_irq(ds->cpu, 13u, true);
-            }
-        }
+    ti990_ds10_t *ds = ctx;
+    unsigned index = register_index(ds, addr);
+    if (index >= 8u) return;
+    ds->regs[index] = val;
+    if (index == 7u && !(val & DS10_STAT_IDLE)) {
+        bool interrupt = (val & DS10_STAT_INT_EN) != 0;
+        execute_tpcs_command(ds);
+        ds->regs[7] &= (uint16_t)~DS10_STAT_INT_EN;
+        if (interrupt && ds->cpu) tms99000_set_irq(ds->cpu, ds->irq_level, true);
+    } else if (index == 0u && (val & 15u)) {
+        ds->regs[0] |= (uint16_t)((val & 15u) << 4);
+        if (ds->cpu) tms99000_set_irq(ds->cpu, ds->irq_level, true);
     }
 }

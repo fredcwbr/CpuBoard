@@ -112,7 +112,8 @@ static bool find_root_file(const ti990_exfat_t *fs, const char *filename, ti990_
                 } else if (type == 0xC1u && in_file) { /* File Name (UTF-16LE, 15 chars) */
                     for (int i = 0; i < 15 && name_pos < name_len; i++, name_pos++) {
                         uint16_t ch = rd16le(e + 2 + i * 2);
-                        if (ch > 0x7Fu || to_upper_ascii((char)ch) != to_upper_ascii(filename[name_pos])) {
+                        if (name_pos >= target_len || ch > 0x7Fu ||
+                            to_upper_ascii((char)ch) != to_upper_ascii(filename[name_pos])) {
                             name_match = false;
                         }
                     }
@@ -136,9 +137,31 @@ static bool find_root_file(const ti990_exfat_t *fs, const char *filename, ti990_
     return false;
 }
 
+static uint32_t rd32be(const uint8_t *p) {
+    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
+}
+
 bool ti990_exfat_attach_unit(ti990_exfat_t *fs, uint8_t unit, const char *filename) {
     if (!fs || unit >= TI990_EXFAT_MAX_UNITS) return false;
-    return find_root_file(fs, filename, &fs->units[unit]);
+    ti990_exfat_file_t *f = &fs->units[unit];
+    memset(f, 0, sizeof(*f));
+    if (!find_root_file(fs, filename, f)) return false;
+    f->geometry = ti990_geometry_wd500; /* legacy raw 256-byte images */
+    f->header_skip = 0u;
+    if (f->data_length % 256u == 16u) {
+        uint8_t block[512];
+        if (!fs->blk_read(fs->blk_ctx, cluster_to_lba(fs, f->first_cluster), block)) goto reject;
+        uint32_t c = rd32be(block), h = rd32be(block + 4), s = rd32be(block + 8), b = rd32be(block + 12);
+        /* Reject unsupported full-sector/overhead media instead of truncating. */
+        if (!c || c > 2047u || !h || h > 31u || !s || s > 255u || b != 256u ||
+            f->data_length != 16u + (uint64_t)c * h * s * b) goto reject;
+        f->geometry = (ti990_disk_geometry_t){(uint16_t)c, (uint16_t)h, (uint16_t)s, 256u, 0u};
+        f->header_skip = 16u;
+    } else if (!f->data_length || f->data_length % 256u) goto reject;
+    return true;
+reject:
+    memset(f, 0, sizeof(*f));
+    return false;
 }
 
 bool ti990_exfat_find_contiguous(const ti990_exfat_t *fs, const char *filename,
@@ -154,7 +177,8 @@ bool ti990_exfat_find_contiguous(const ti990_exfat_t *fs, const char *filename,
 
 uint8_t ti990_exfat_auto_attach(ti990_exfat_t *fs) {
     static const char *const names[TI990_EXFAT_MAX_UNITS] = {
-        "DS10_0.DSK", "DS10_1.DSK", "DS10_2.DSK", "DS10_3.DSK"
+        "DS10_0.DSK", "DS10_1.DSK", "DS10_2.DSK", "DS10_3.DSK",
+        "DS10_4.DSK", "DS10_5.DSK", "DS10_6.DSK", "DS10_7.DSK"
     };
     uint8_t count = 0;
     for (uint8_t u = 0; u < TI990_EXFAT_MAX_UNITS; u++) {
@@ -253,9 +277,8 @@ bool ti990_exfat_ds10_read(void *ctx, uint8_t unit, uint32_t lba256, uint8_t out
     if (!fs || !fs->mounted || unit >= TI990_EXFAT_MAX_UNITS) return false;
     const ti990_exfat_file_t *f = &fs->units[unit];
 
-    /* Auto-skip 16-byte sim990 .dsk header if present */
-    uint64_t hdr_skip = (f->data_length >= 16u && (f->data_length % 256u) == 16u) ? 16u : 0u;
-    uint64_t byte_off = hdr_skip + (uint64_t)lba256 * DS10_SECTOR_SIZE;
+    /* Header was parsed and validated at attachment; never guess per I/O. */
+    uint64_t byte_off = f->header_skip + (uint64_t)lba256 * DS10_SECTOR_SIZE;
     if (byte_off + DS10_SECTOR_SIZE > f->data_length) return false;
 
     uint32_t lba512 = 0, off_in_blk = 0;
@@ -282,8 +305,7 @@ bool ti990_exfat_ds10_write(void *ctx, uint8_t unit, uint32_t lba256, const uint
     if (!fs || !fs->mounted || !fs->blk_write || unit >= TI990_EXFAT_MAX_UNITS) return false;
     const ti990_exfat_file_t *f = &fs->units[unit];
 
-    uint64_t hdr_skip = (f->data_length >= 16u && (f->data_length % 256u) == 16u) ? 16u : 0u;
-    uint64_t byte_off = hdr_skip + (uint64_t)lba256 * DS10_SECTOR_SIZE;
+    uint64_t byte_off = f->header_skip + (uint64_t)lba256 * DS10_SECTOR_SIZE;
     if (byte_off + DS10_SECTOR_SIZE > f->data_length) return false;
 
     uint32_t lba512 = 0, off_in_blk = 0;
@@ -305,4 +327,28 @@ bool ti990_exfat_ds10_write(void *ctx, uint8_t unit, uint32_t lba256, const uint
         memcpy(blk, in + first, DS10_SECTOR_SIZE - first);
         return fs->blk_write(fs->blk_ctx, lba512_2, blk);
     }
+}
+
+static bool bank_read(void *ctx, uint8_t unit, uint32_t lba, uint8_t out[DS10_SECTOR_SIZE]) {
+    ti990_exfat_bank_t *bank = ctx;
+    return unit < DS10_MAX_UNITS && ti990_exfat_ds10_read(bank->fs, bank->first_unit + unit, lba, out);
+}
+
+static bool bank_write(void *ctx, uint8_t unit, uint32_t lba, const uint8_t in[DS10_SECTOR_SIZE]) {
+    ti990_exfat_bank_t *bank = ctx;
+    return unit < DS10_MAX_UNITS && ti990_exfat_ds10_write(bank->fs, bank->first_unit + unit, lba, in);
+}
+
+bool ti990_exfat_bind_bank(ti990_exfat_bank_t *bank, ti990_exfat_t *fs,
+                           uint8_t first_unit, ti990_ds10_t *controller) {
+    if (!bank || !fs || !fs->mounted || !controller ||
+        (first_unit != 0u && first_unit != 4u)) return false;
+    bank->fs = fs; bank->first_unit = first_unit;
+    for (uint8_t u = 0; u < DS10_MAX_UNITS; u++) {
+        const ti990_exfat_file_t *f = &fs->units[first_unit + u];
+        const ti990_disk_geometry_t *g = f->mounted ? &f->geometry : &ti990_geometry_wd500;
+        if (!ti990_ds10_set_unit(controller, u, g, f->mounted, fs->blk_write == NULL)) return false;
+    }
+    ti990_ds10_set_backend(controller, bank_read, bank_write, bank);
+    return true;
 }

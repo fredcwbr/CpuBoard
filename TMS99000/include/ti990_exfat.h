@@ -9,13 +9,13 @@
 /*
  * Zero-Allocation exFAT Multi-Disk Abstraction for TI-990 TILINE DS10 / WD800
  *
- * Maps up to 4 DS10 disk units (W1 bits 14-15: Unit 0..3) to exFAT files in
- * the root directory of a MicroSD card (e.g. DS10_0.DSK .. DS10_3.DSK).
+ * Maps eight files DS10_0.DSK .. DS10_7.DSK to two four-unit banks.
+ * W6 high-byte unit selects are controller-local, not global file indices.
  * Supports both MBR-partitioned and superfloppy exFAT volumes, and both
  * contiguous (NoFatChain) and FAT-chained files.
  */
 
-#define TI990_EXFAT_MAX_UNITS  4u
+#define TI990_EXFAT_MAX_UNITS  8u
 
 typedef bool (*exfat_blk_read_fn)(void *ctx, uint32_t lba512, uint8_t buf[512]);
 typedef bool (*exfat_blk_write_fn)(void *ctx, uint32_t lba512, const uint8_t buf[512]);
@@ -25,6 +25,8 @@ typedef struct ti990_exfat_file {
     uint32_t first_cluster;
     uint64_t data_length;
     bool     no_fat_chain;
+    uint16_t header_skip;
+    ti990_disk_geometry_t geometry;
 } ti990_exfat_file_t;
 
 typedef struct ti990_exfat {
@@ -43,6 +45,13 @@ typedef struct ti990_exfat {
     ti990_exfat_file_t units[TI990_EXFAT_MAX_UNITS];
 } ti990_exfat_t;
 
+typedef struct ti990_exfat_bank {
+    ti990_exfat_t *fs;
+    uint8_t first_unit;
+} ti990_exfat_bank_t;
+
+bool ti990_exfat_bind_bank(ti990_exfat_bank_t *bank, ti990_exfat_t *fs,
+                           uint8_t first_unit, ti990_ds10_t *controller);
 bool ti990_exfat_mount(ti990_exfat_t *fs, exfat_blk_read_fn r, exfat_blk_write_fn w, void *ctx);
 bool ti990_exfat_attach_unit(ti990_exfat_t *fs, uint8_t unit, const char *filename);
 bool ti990_exfat_find_contiguous(const ti990_exfat_t *fs, const char *filename,

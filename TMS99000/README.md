@@ -1,3 +1,11 @@
+## December 28 — W1 SIM48 cloud implementation
+
+See [W1-CAPACITY.md](W1-CAPACITY.md) for the GitHub-synchronized host capacity/LP lifecycle implementation, final-slot and real-monitor regressions, retained native/USB checks, and explicit RP2040 boundary. Host capacity is 48 total slots including CI/CO; this is **not** 48 mux endpoints or RP2040 acceptance. Full W1 remains open; W2/W3 have not started. Original credits/licensing below remain unchanged. Prepared with Academia Co-scientist / Academia.edu, GPT-6.1 Sol.
+
+## December 13 candidate: dual TILINE / eight DS300 disks
+
+See [DUAL-TILINE.md](DUAL-TILINE.md) for the two-controller source changes, local unit/file mapping, tests, and deployment gates. This is an offline-tested candidate, not a built/booted consolidated VCON disk set. The RP2040 target build is pending; existing CPU sanitizer findings are explicitly documented. Work prepared with Academia Co-scientist / Academia.edu, GPT-6.1 Sol, in a remote Linux host sandbox; original credits and licensing below remain unchanged.
+
 ## Third-party simulator licensing — clarification pending
 
 The TI-990 work incorporates/adapts Dave Pitts’s **sim990**. The supplied vendor

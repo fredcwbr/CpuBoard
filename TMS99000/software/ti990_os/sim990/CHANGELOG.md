@@ -2,6 +2,25 @@
 
 This file supplements existing project history; it does not replace the vendor README or the repository's broader changelog. Alpha and cloud histories are separate.
 
+## 2026-12-28 — W1 GitHub synchronization and capacity/lifecycle hardening
+
+- Fetched approved GitHub main `42c97e6` and merged it into the retained cloud branch at `7212f7a`, preserving unpublished W1/cumulative work. No fresh clone, reset/rebase or remote publication. Fixed-width upstream expected output retained exactly.
+- Added reciprocal LP-related CRU collision validation before file/port opening; bounded the actual monitor's attachment-list rows/text; refreshed the old printer-only IRQ aggregate after successful candidate printer replacement, without changing failed-open state. Default printer byte/electrical behavior remains distinct and unchanged.
+- Negative controls reproduced two overwritten/unterminated display-row assertions and one stale final-source IRQ assertion before their respective fixes. New real-monitor handler tests and high-slot CRU/IRQ/replacement checks pass. Both `fopen`/`v911open` preflight paths are instrumented.
+- Final normal **and** ASan/UBSan W1 matrices: attachment **544 default / 2,141 candidate**, monitor **103/build**, CRU **57,371/build**, visibility **5/11,363**, frozen driver **970/2,889**, all 0 failures; 22 candidate harness IRQ14 deliveries. Complete host executables linked but not launched; source/fixtures unchanged; **84 compiler warnings/matrix**, not warning-free.
+- Retained normal full native/platform self-tests pass; dual-controller **13,081 native / 12,598 reference** checks, CRU and **10,000-round/0-loss** IRQ regression pass. Sanitized controllers-only matrix passes. The attempted full native sanitized suite **fails** on the already documented `src/tms99000.c:532` negative left shift; no CPU correction/global sanitizer-clean claim. Hardware-free USB recorder **24** and mux inspector **6** tests pass.
+- `TMS99000/W1-CAPACITY.md` records all capacity-consumer audit groups and reproducibility. The RP2040 port has fixed device structures, ten mux channels/four TI911 states/one LP latch, not the host Device array. No target compiler/CMake/Ninja on PATH; no ARM link/BSS/UF2/flash claim. Full W1 remains open; active-terminal lifecycle and printer reset semantics remain acceptance limits. No W2/W3, native boot/REGEN, service, Alpha or original-media operation.
+- Frederico Carlos Wilhelms, project direction; Academia Co-scientist / Academia.edu, GPT-6.1 Sol, remote headless Linux. Original TI, Dave Pitts and respective contributor credits/licenses retained.
+
+## 2026-12-28 — Local host MAXDEVICES48 / numbered LP attachments
+
+- User-authorized W1 source work: `MAXDEVICES=48` total slots (including implicit CI/CO); `p1`/`p01` → `LP01`, through `p99` → `LP99`. The two-digit identity range is not the simultaneous device count. Bare `p` retains `PR` and its same-identity replacement behavior; it is **not** an alias for `p1`.
+- Added strict printer selector/address/IRQ parsing, printer-side CRU-window conflict checks, destination-length checks, and generic capacity rejection before destination/port opening. Same-identity replacement remains allowed at capacity; failed opens retain the existing attachment. Collision validation here covers incoming printers, not a certified all-device/hardware map or a new detach command.
+- `run_multi_lp_attach.py` exercises real `attachdev`/`attachit`/`findtype`/CRU dispatch, temporary sinks and both default/candidate builds. Normal and combined ASan/UBSan each passed **233 default + 1,769 candidate new attachment checks**, **57,371 CRU checks per build**, **5 default / 11,363 candidate visibility checks**, and frozen-driver **970 baseline / 2,889 candidate checks with 22 harness IRQ14 deliveries**. Both full-main executables linked but were not launched; source/fixtures unchanged through tests. Each matrix emitted 72 compiler warnings; no warning-free build is claimed. Initial harness compile required a missing `memlen` extern declaration, corrected before these passing runs.
+- Build/test files live in this existing CpuBoard project; all binaries, synthetic sinks and raw test logs are temporary, not release artifacts. Reproduce from this directory with `python3 -B run_multi_lp_attach.py` and `python3 -B run_multi_lp_attach.py --sanitize`; optional `--driver PATH` adds the pinned frozen-LPDSR checks above.
+- Local host implementation only: no Alpha operation, push, live simulator startup, native REGEN/boot, RP2040 flash or core1/Mega2560/SLIP implementation. W2 mux48 and W3 SYS300D/shared-IRQ acceptance remain pending. Existing opt-in candidate printer electrical/IRQ semantics and historical fixture notices remain unchanged.
+- Project direction: Frederico Carlos Wilhelms. Assistance: Academia Co-scientist / Academia.edu, GPT-6.1 Sol, remote headless Linux. Original TI, Dave Pitts and respective contributor credits/notices/licenses remain controlling.
+
 ## 2026-12-13 — LP01 live visibility and unresolved foreground completion
 
 ### Alpha commits and measured results

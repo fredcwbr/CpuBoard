@@ -22,6 +22,7 @@
 *   04/01/05   DGP   Changed IDLE wait time.
 *   04/12/05   DGP   Changed CONOUT to use prtview in panel mode.
 *   04/13/05   DGP   Added device switches.
+*   12/28/26   FCW/Academia Co-scientist: numbered LP attachment/preflight.
 *
 ***********************************************************************/
 
@@ -31,6 +32,7 @@
 #include <memory.h>
 #include <ctype.h>
 #include <errno.h>
+#include <stdatomic.h>
 
 #if defined (_WIN32)
 #define __TTYROUTINES 0
@@ -98,7 +100,11 @@ extern FILE *tracefd;
 
 static int clockactive = FALSE;
 static int clockthreadactive = FALSE;
-static uint16 intrequest = 0;
+/* Clock/terminal workers and CPU dispatch share this request bitmap.
+** Atomic read-modify-write prevents an unrelated IRQ set/clear from being lost.
+** This does not make all other device state thread-safe.
+*/
+static _Atomic uint16 intrequest = 0;
 static int sim_int_char = 005;
 
 #if defined(USS) || defined(OS390)
@@ -529,7 +535,7 @@ geninterrupt (uint16 lvl)
 #endif
       }
    }
-   intrequest = intrequest | (1 << lvl);
+   atomic_fetch_or (&intrequest, (uint16)(1u << lvl));
    return (0);
 }
 
@@ -540,7 +546,7 @@ geninterrupt (uint16 lvl)
 static void
 clrinterrupt (uint16 lvl)
 {
-   intrequest = intrequest & ~(1 << lvl);
+   atomic_fetch_and (&intrequest, (uint16)~(1u << lvl));
 }
 
 /***********************************************************************
@@ -698,6 +704,26 @@ findtype (int type, char *dt)
    return (-1);
 }
 
+/* Strict printer numeric tokens: keep monitor decimal / >hex syntax,
+** but reject missing, partial, negative or overflowing values before I/O.
+*/
+static int
+printer_attach_number (char **cursor, int *value)
+{
+   char *bp = *cursor, *end;
+   long n;
+   int radix = 10;
+   while (isspace ((unsigned char)*bp)) bp++;
+   if (*bp == '>') { radix = 16; bp++; }
+   errno = 0;
+   n = strtol (bp, &end, radix);
+   if (bp == end || errno == ERANGE || n < 0 || n > 0xFFFF ||
+       (*end && !isspace ((unsigned char)*end))) return FALSE;
+   *cursor = end;
+   *value = (int)n;
+   return TRUE;
+}
+
 /***********************************************************************
 * attachit - Attach a file to a device (do the dirty work).
 ***********************************************************************/
@@ -714,6 +740,9 @@ attachit (char *bp, int type, char *mode, char *dev)
    int interrupt;
    int upcaseflag;
    char lclmode[32];
+#ifdef SIM990_LP01_CANDIDATE
+   int replaced_printer_level = -1;
+#endif
 
    /*
    ** Initialize locals.
@@ -767,13 +796,24 @@ attachit (char *bp, int type, char *mode, char *dev)
    ** Get device address
    */
 
-   bp = getnum (bp, &devaddr);
+   if (type == PRINTER)
+   {
+      if (!printer_attach_number (&bp, &devaddr) ||
+          !printer_attach_number (&bp, &interrupt))
+      {
+         snprintf (view[0], sizeof (view[0]), "attach: invalid printer address/IRQ");
+         return;
+      }
+   }
+   else
+   {
+      bp = getnum (bp, &devaddr);
+      bp = getnum (bp, &interrupt);
+   }
 
    /*
    ** Sanity check device interrupt
    */
-
-   bp = getnum (bp, &interrupt);
    if (interrupt > 0)
    {
       if (model == 4 && (interrupt < 2 || interrupt > 7))
@@ -821,7 +861,98 @@ attachit (char *bp, int type, char *mode, char *dev)
       }
    }
 
-   while (isspace (*bp)) bp++;
+   /* D0..D3 and D4..D7 are controller-local units 0..3.
+   ** Reject collisions before opening/truncating/replacing any attachment.
+   */
+   if (type == DISK)
+   {
+      int number = dev[1] - '0';
+      int unit;
+      if (number < 0 || number > 7 || (devaddr & 15) || devaddr > 0xFBF0)
+      {
+         sprintf (view[0], "attach: disk requires D0..D7 and aligned >F800..>FBF0");
+         return;
+      }
+      unit = 8 >> (number % 4);
+      for (i = 0; i < devcnt; i++)
+      {
+         if (!strcmp (devices[i].dev, dev)) continue;
+         if (devices[i].devaddr == devaddr &&
+             (devices[i].type != DISK || devices[i].unit == unit ||
+              devices[i].intlvl != interrupt))
+         {
+            sprintf (view[0], "attach: disk controller/unit/interrupt conflict");
+            return;
+         }
+      }
+   }
+
+   /* Numbered LP identities must not mask another CRU attachment. Reserve
+   ** the same 16-bit (R12 width >0020) window used by the allocation model.
+   ** This is attachment validation, not guest shared-IRQ dispatch support.
+   */
+   if (type == PRINTER)
+   {
+      if (devaddr < 0x20 || devaddr > CRUEND - 0x1F ||
+          (devaddr & 0x1F))
+      {
+         snprintf (view[0], sizeof (view[0]),
+                   "attach: printer requires aligned CRU >0020..>0FE0");
+         return;
+      }
+      for (i = 0; i < devcnt; i++)
+      {
+         Device *other = &devices[i];
+         unsigned span = other->type == FLOPPY ? 0x40u : 0x20u;
+         if (other->fd == NULL || other->type == DISK ||
+             other->type == TAPE || other->type == VDT945 ||
+             (other->type == type && !strcmp (other->dev, dev))) continue;
+         if ((unsigned)devaddr < (unsigned)other->devaddr + span &&
+             (unsigned)other->devaddr < (unsigned)devaddr + 0x20u)
+         {
+            snprintf (view[0], sizeof (view[0]),
+                      "attach: printer CRU conflict with %.60s", other->dev);
+            return;
+         }
+      }
+   }
+
+   /* Reciprocal LP reservation: an incoming CRU device must not hide an
+   ** already attached printer. Do not broaden legacy non-LP collision rules
+   ** or conflate TILINE controller/unit selection with CRU windows.
+   */
+   if (type != PRINTER && type != DISK && type != TAPE && type != VDT945)
+   {
+      unsigned span = type == FLOPPY ? 0x40u : 0x20u;
+      for (i = 0; i < devcnt; i++)
+      {
+         Device *other = &devices[i];
+         if (other->type != PRINTER || other->fd == NULL) continue;
+         if ((unsigned)devaddr < (unsigned)other->devaddr + 0x20u &&
+             (unsigned)other->devaddr < (unsigned)devaddr + span)
+         {
+            snprintf (view[0], sizeof (view[0]),
+                      "attach: CRU conflict with %.50s", other->dev);
+            return;
+         }
+      }
+   }
+
+   /* Reject a new slot before fopen/v911open can create/truncate a sink,
+   ** open a port, or leak a descriptor. A replacement needs no extra slot.
+   */
+   if (findtype (type, dev) < 0 && devcnt >= MAXDEVICES)
+   {
+      snprintf (view[0], sizeof (view[0]),
+                "attach: Too many devices, MAXDEVICES = %d", MAXDEVICES);
+      return;
+   }
+   while (isspace ((unsigned char)*bp)) bp++;
+   if (!*bp || strlen (bp) >= sizeof (devices[0].file))
+   {
+      snprintf (view[0], sizeof (view[0]), "attach: missing or overlong destination");
+      return;
+   }
    if (type == VDT911)
    {
       attype = "port";
@@ -863,14 +994,18 @@ attachit (char *bp, int type, char *mode, char *dev)
 
    if ((i = findtype (type, dev)) >= 0)
    {
+#ifdef SIM990_LP01_CANDIDATE
+      if (type == PRINTER) replaced_printer_level = devices[i].intlvl;
+#endif
       if (!(devices[i].fd == stdin || devices[i].fd == stdout) &&
 	 devices[i].fd != DEV_NULL)
 	    fclose (devices[i].fd);
    }
    else
    {
-      if (devcnt == MAXDEVICES)
+      if (devcnt >= MAXDEVICES)
       {
+         if (nfd != DEV_NULL) fclose (nfd);
 	 sprintf (view[0],
 		  "attach: Too many devices, MAXDEVICES = %d",
 		  MAXDEVICES);
@@ -895,11 +1030,20 @@ attachit (char *bp, int type, char *mode, char *dev)
    devices[i].intlvl = interrupt;
    strcpy (devices[i].file, bp);
    strcpy (devices[i].dev, dev);
+#ifdef SIM990_LP01_CANDIDATE
+   /* Installation has succeeded and the old source has been removed. Refresh
+   ** its printer-only IRQ level; other printers/new levels must survive.
+   ** Failed open/setup paths above leave both the old source and IRQ intact.
+   ** As elsewhere in this adapter, mixed non-printer IRQ sharing is unsupported.
+   */
+   if (replaced_printer_level >= 0)
+      lp01_refresh ((unsigned)replaced_printer_level);
+#endif
 
    switch (type)
    {
    case DISK:
-      devices[i].unit = (1 << (3 - (dev[1] - '0')));
+      devices[i].unit = (8 >> ((dev[1] - '0') % 4));
       devices[i].info.dskinfo.writeprotect = protect;
       dskopen (&devices[i]);
 #ifdef DEBUGDSK
@@ -983,8 +1127,8 @@ attachdev (char *bp)
 	 }
          break;
 
-      case 'd': /* Disk */
-	 if (!isdigit (*bp)) goto BADDEV;
+      case 'd': /* Disk: two banks of four local unit selects */
+	 if (*bp < '0' || *bp > '7') goto BADDEV;
 	 sprintf (fdev, "D%c", *bp++);
 	 attachit (bp, DISK, "r+b", fdev);
          break;
@@ -1001,8 +1145,25 @@ attachdev (char *bp)
 	 attachit (bp, TAPE, "r+b", fdev);
          break;
 
-      case 'p': /* Printer */
-	 attachit (bp, PRINTER, "w", "PR");
+      case 'p': /* p retains PR; p1/p01..p99 select LP01..LP99. */
+         if (isdigit ((unsigned char)*bp))
+         {
+            unsigned number = 0, digits = 0;
+            while (isdigit ((unsigned char)*bp))
+            {
+               if (++digits > 2) goto BADDEV;
+               number = number * 10 + (unsigned)(*bp++ - '0');
+            }
+            if (!number || (*bp && *bp != '/' &&
+                            !isspace ((unsigned char)*bp))) goto BADDEV;
+            snprintf (fdev, sizeof (fdev), "LP%02u", number);
+            attachit (bp, PRINTER, "w", fdev);
+         }
+         else
+         {
+            if (*bp && *bp != '/' && !isspace ((unsigned char)*bp)) goto BADDEV;
+            attachit (bp, PRINTER, "w", "PR");
+         }
          break;
 
       case 's': /* Serial */
@@ -1025,10 +1186,11 @@ attachdev (char *bp)
 BADDEV:
          sprintf (view[0], "Invalid device %s, devices are:", bp);
 	 sprintf (view[1], " ci = console input  co = console output");
-	 sprintf (view[2], " p  = printer        fn = floppy n=0-3");
-	 sprintf (view[3], " cr = card reader    vn = 911 VDT n=0-3");
-	 sprintf (view[4], " dn = DISK n=0-3     mn = TAPE n=0-3");
-	 sprintf (view[5], "usage: a device[R] devaddr intlvl file");
+	 sprintf (view[2], " p = legacy PR       pN = LP01..LP99 (N=1..99)");
+	 sprintf (view[3], " cr = card reader    fn = floppy n=0-3");
+	 sprintf (view[4], " vn = 911 VDT n=0-9 (one digit)");
+	 sprintf (view[5], " dn = DISK n=0-7     mn = TAPE n=0-3");
+	 sprintf (view[6], "usage: a device[/switch] devaddr intlvl file");
 	 break;
    }
 }

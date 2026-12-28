@@ -35,6 +35,26 @@ void ti990_mmu_set_io(ti990_mmu_t *mmu, ti990_io_read_fn r, ti990_io_write_fn w,
     mmu->io_read = r;
     mmu->io_write = w;
     mmu->io_ctx = ctx;
+    memset(mmu->io_slots, 0, sizeof(mmu->io_slots));
+    if (r || w) (void)ti990_mmu_add_io(mmu, TI990_TPCS_IO_BASE, 16u, r, w, ctx);
+}
+
+bool ti990_mmu_add_io(ti990_mmu_t *mmu, uint16_t base, uint16_t length,
+                      ti990_io_read_fn r, ti990_io_write_fn w, void *ctx) {
+    uint32_t end = (uint32_t)base + length;
+    if (!mmu || (!r && !w) || (w && !r) || !length || (base & 1u) || (length & 1u) ||
+        base < TI990_TPCS_IO_BASE || end > TI990_BOOT_ROM_BASE) return false;
+    unsigned free_slot = TI990_IO_SLOTS;
+    for (unsigned i = 0; i < TI990_IO_SLOTS; i++) {
+        ti990_io_slot_t *slot = &mmu->io_slots[i];
+        if (!slot->read && !slot->write) { if (free_slot == TI990_IO_SLOTS) free_slot = i; }
+        else if (base <= slot->end && end > slot->base) return false;
+    }
+    if (free_slot == TI990_IO_SLOTS) return false;
+    ti990_io_slot_t *slot = &mmu->io_slots[free_slot];
+    slot->base = base; slot->end = (uint16_t)(end - 1u);
+    slot->read = r; slot->write = w; slot->ctx = ctx;
+    return true;
 }
 
 void ti990_mmu_set_phys_bus(ti990_mmu_t *mmu, ti990_phys_read_fn r, ti990_phys_write_fn w,
@@ -63,8 +83,12 @@ uint32_t ti990_mmu_translate(const ti990_mmu_t *mmu, uint16_t logical_addr) {
     return (uint32_t)logical_addr;
 }
 
-static bool is_tiline_io(uint16_t addr) {
-    return (addr >= TI990_TPCS_IO_BASE && addr <= TI990_TPCS_IO_END);
+static const ti990_io_slot_t *find_io(const ti990_mmu_t *mmu, uint16_t addr) {
+    for (unsigned i = 0; i < TI990_IO_SLOTS; i++) {
+        const ti990_io_slot_t *slot = &mmu->io_slots[i];
+        if ((slot->read || slot->write) && addr >= slot->base && addr <= slot->end) return slot;
+    }
+    return NULL;
 }
 
 uint8_t ti990_mmu_read_byte(void *ctx, uint16_t addr) {
@@ -72,14 +96,15 @@ uint8_t ti990_mmu_read_byte(void *ctx, uint16_t addr) {
     uint32_t phys = ti990_mmu_translate(mmu, addr);
     bool is_io_space = (!mmu->map_enabled || !mmu->cpu || (mmu->cpu->st & 0x0080u) == 0u);
 
-    /* TILINE memory-mapped I/O window (0xF800..0xF80F TPCS) — only when not mapped to user RAM */
-    if (is_io_space && mmu->io_read && is_tiline_io(addr)) {
+    /* Registered TILINE banks; user map addresses remain ordinary RAM. */
+    const ti990_io_slot_t *slot = is_io_space ? find_io(mmu, addr) : NULL;
+    if (slot && slot->read) {
         mmu->tiline_timeout = false;
-        uint16_t w = mmu->io_read(mmu->io_ctx, (uint16_t)(addr & 0xFFFEu));
+        uint16_t w = slot->read(slot->ctx, (uint16_t)(addr & 0xFFFEu));
         return (addr & 1u) ? (uint8_t)(w & 0xFFu) : (uint8_t)(w >> 8);
     }
 
-    /* Unpopulated TILINE I/O slots (0xF810..0xFBFF) assert TILINE Timeout */
+    /* Unpopulated TILINE slots assert timeout. */
     if (is_io_space && addr >= TI990_TPCS_IO_BASE && addr < TI990_BOOT_ROM_BASE) {
         mmu->tiline_timeout = true;
         return 0x00u;
@@ -104,15 +129,20 @@ void ti990_mmu_write_byte(void *ctx, uint16_t addr, uint8_t val) {
     uint32_t phys = ti990_mmu_translate(mmu, addr);
     bool is_io_space = (!mmu->map_enabled || !mmu->cpu || (mmu->cpu->st & 0x0080u) == 0u);
 
-    /* TILINE memory-mapped I/O window */
-    if (is_io_space && mmu->io_write && is_tiline_io(addr)) {
+    const ti990_io_slot_t *slot = is_io_space ? find_io(mmu, addr) : NULL;
+    if (slot && slot->write) {
         uint16_t a = (uint16_t)(addr & 0xFFFEu);
-        uint16_t cur = mmu->io_read ? mmu->io_read(mmu->io_ctx, a) : 0u;
+        uint16_t cur = slot->read(slot->ctx, a);
         uint16_t nw = (addr & 1u)
             ? (uint16_t)((cur & 0xFF00u) | val)
             : (uint16_t)((cur & 0x00FFu) | ((uint16_t)val << 8));
-        mmu->io_write(mmu->io_ctx, a, nw);
+        mmu->tiline_timeout = false;
+        slot->write(slot->ctx, a, nw);
         return;
+    }
+    if (is_io_space && addr >= TI990_TPCS_IO_BASE && addr < TI990_BOOT_ROM_BASE) {
+        mmu->tiline_timeout = true;
+        return; /* An absent controller is not writable RAM. */
     }
 
     /* Boot ROM is read-only when enabled */

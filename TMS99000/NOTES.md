@@ -2,6 +2,12 @@
 
 Consolidated December 12, 2026. These notes accompany the canonical `README.md`, `CHANGELOG.md`, and one current `COMMIT_MESSAGE.txt`. They are intended for the actual **`TMS99000/` directory**. No workstation Git operation, runtime-source merge, or deployment is performed by supplying them.
 
+## December 13 addition — dual-controller candidate
+
+The requested topology is now two TILINE controllers and eight DS300 disks: C0 U0 system, C1 U0 backup, six user/SYSGEN disks. [DUAL-TILINE.md](DUAL-TILINE.md) is the current implementation/validation boundary for this separate candidate. C0 >F800/IRQ13 and C1 >F820/IRQ12 are proposed guest mappings, not an already accepted VCON SYSGEN. Source work uses main `7c2bac55aed9dfbd3b6aee71a8ff3a79a6029cff` on isolated branch `b_cosci_dual_tiline`; no alpha deployment, Git push, guest-media merge, guest boot, or RP2040 build/flash occurred. Existing live sessions and source disks were not touched.
+
+Academia Co-scientist / Academia.edu, GPT-6.1 Sol, performed remote Linux host tests. The new controller paths pass strict ASan/UBSan tests, but a full native CPU sanitizer run stops on an existing signed-shift issue; CPU source was deliberately left unchanged. Native formatting/unformatted operations remain unsupported and fail explicitly. The reference host is the intended preparation environment until the complete guest/media and target-build gates pass.
+
 ## 1. What was consolidated
 
 Twelve uploaded documents represented several roles and development stages, not twelve interchangeable versions of the same README. The merge preserves unique substance, removes repeated acknowledgments, and replaces stale current-status statements with a dated chronology.

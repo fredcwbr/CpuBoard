@@ -209,7 +209,7 @@ bool ti990_sd_blk_write(void *ctx, uint32_t lba512, const uint8_t buf[512]) {
 }
 
 bool ti990_sd_ds10_read(void *ctx, uint8_t unit, uint32_t lba, uint8_t out[DS10_SECTOR_SIZE]) {
-    (void)unit;
+    if (unit != 0u) return false; /* raw card is one medium, not four aliases */
     const ti990_sd_t *sd = (const ti990_sd_t *)ctx;
     uint8_t blk[512];
     if (!ti990_sd_read_block512(sd, lba >> 1, blk)) return false;
@@ -218,7 +218,7 @@ bool ti990_sd_ds10_read(void *ctx, uint8_t unit, uint32_t lba, uint8_t out[DS10_
 }
 
 bool ti990_sd_ds10_write(void *ctx, uint8_t unit, uint32_t lba, const uint8_t in[DS10_SECTOR_SIZE]) {
-    (void)unit;
+    if (unit != 0u) return false;
     const ti990_sd_t *sd = (const ti990_sd_t *)ctx;
     uint8_t blk[512];
     uint32_t b = lba >> 1;

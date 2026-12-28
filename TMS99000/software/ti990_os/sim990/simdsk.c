@@ -269,7 +269,7 @@ static int
 dskseek (Device *udev, int cyl, int head, int sector)
 {
    int dskloc;
-   uint16 W0, W7;
+   uint16 W0 = GETW0 (udev), W7 = GETW7 (udev);
 
    /*
    ** Ensure cylinder is OK
@@ -359,7 +359,7 @@ dskdocmd (Device *dev)
    */
 
    for (i = 0; i < devcnt; i++) /* find selected unit */
-      if (devices[i].devaddr == dev->devaddr && devices[i].unit == unit)
+      if (devices[i].type == DISK && devices[i].devaddr == dev->devaddr && devices[i].unit == unit)
 	 break;
    if (i == devcnt)
    {
