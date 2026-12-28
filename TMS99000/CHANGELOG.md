@@ -2,6 +2,12 @@
 
 This file replaces the competing current-context changelogs for the USB recorder, inspector follow-up, and VDT batch. It records development stages, **not verified local Git commit order or commit IDs**. Earlier “pending” states below belong to their dates/stages; current operating and cleanup boundaries appear first.
 
+## 2026-12-28 — W1 accepted milestone documentation & cloud hand-back (`w1-accepted-milestone-20261228`)
+
+- **Operator W1 gate decision (verbatim):** Frederico Carlos Wilhelms explicitly waived on-hardware stack/heap HWM capture for W1 (*"6 - i'm explicitly waiving stack/heap HWM capture for W1"*), deferring hardware boot `MEM :` / `mem` capture to W2/Stage 1 while retaining the built-in `ti990_memstat` probe in the firmware.
+- **Documentation milestone commit:** Updated `README.md`, `NOTES.md`, `W1-CAPACITY.md`, and `CHANGELOG.md` up to the completed W1 milestone (`d357a39` → `574b899` → `de4f618` → this commit) as a separate documentation-only commit. All 12 host/target/TSan/ASan suites and RP2040 `vcc-gnd_yd-rp2040_16m` build remain green (`0` warnings); pre-existing `src/tms99000.c:532` sanitizer shift stays recorded separately.
+- **Status:** **`W1_ACCEPTED_READY_FOR_W2`** — W2 (`mux48`) authorized next; no deployment, flashing, push, or W2 code changes performed here. Full hand-back bundle packaged in `working_tmp/W1-FINAL-HANDBACK-20261228.zip`. Direction: Frederico Carlos Wilhelms; local execution: Google Antigravity (Gemini Neon, High).
+
 ## 2026-12-28 — W1 host `sim911` pthread sync/teardown & RP2040 stack/heap HWM probe (`w1-sim911-memstat-20261228`)
 
 - **Host `sim911.c` / `simio.c` / `sim990.c` active-VDT pthread lifecycle & synchronization (7 defects identified and fixed):**

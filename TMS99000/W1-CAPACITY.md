@@ -161,6 +161,42 @@ omits those checks rather than inventing a pass. The pinned driver SHA-256 is
 `tests/run_dual_tiline.py --sanitize` without `--controllers-only` currently
 fails at the retained CPU finding described above; do not report it as passing.
 
+## Local W1 completion update (December 28, 2026 — `w1-accepted-milestone-20261228`)
+
+The cloud host-only status above has now been completed locally on branch
+`b_cosci_w1_local` (commits `d357a39` → `574b899` → `de4f618` + milestone docs):
+
+- **RP2040 target capacity & SRAM/XIP budget:** Added 48-slot Flash-`const`
+  device registry (`include/ti990_devtab.h`, `src/ti990_devtab.c`: `388` B SRAM
+  for 48 slots, `224` B Flash `.rodata` baseline descriptors), reduced
+  `phys_ram` from `192 KB` to `160 KB` (`64 KB` pinned + `96 KB` `16×3`-way LRU
+  cache), made `pager.page_crc` opt-in, decoupled DS10 XIP dirty cache into lazy
+  heap allocation, moved `exfat`/`sd`/boot 512 B buffers off `SCRATCH_Y` stack
+  onto heap, and added `ti990_memstat` runtime stack/heap HWM probe (`mem`
+  monitor command). Verified `vcc-gnd_yd-rp2040_16m` (`pico-sdk 2.3.1`,
+  `arm-none-eabi-gcc 12.2.1`) build with `0` warnings: static main SRAM
+  **`189,388 / 262,144` B (`72.25%`, `-42,912` B reclaimed)**, `70,708` B
+  unassigned after `2,048` B min `.heap`, firmware Flash `116,572` B / `1 MB`.
+- **Target IRQ & per-LP fixes (`src/ti990_mux.c`):** Resolved `IRQ-BUG-1..5` +
+  `IRQ-BUG-3b` (shared IRQ8/10/14 level recomputation, reset phantom-IRQ cleanup,
+  V911 burst FIFO buffering + `TB 15`-only RX pop, typed `ti990_lp_t[6]` state
+  and reset/re-enable without inventing a W3 guest pending-source TB bit).
+  Verified by `tests/test_w1_target_capacity.c` (**153 checks, 0 failures**,
+  Normal and ASan/UBSan).
+- **Host `sim911` pthread sync & joined teardown (`sim911.c`, `simio.c`,
+  `sim990.c`):** Resolved `V911-BUG-1..7` (per-slot mutex table outside `Device`,
+  `v911stop()` joined teardown preventing `fclose(DEV_VDT)` crash and zombie
+  threads on active replacement/shutdown, `SO_REUSEADDR`/FD-leak fix, cursor
+  clamp `[0, 2047]`, disconnect-safe escape/IAC parser). Verified by
+  `software/ti990_os/sim990/test_sim911_lifecycle.c` (**16 checks, 0 failures**
+  under Normal, ASan/UBSan, and ThreadSanitizer `-fsanitize=thread`).
+- **Operator waiver & disposition:** Operator Frederico Carlos Wilhelms
+  explicitly waived on-hardware stack/heap HWM capture for W1 (*"6 - i'm
+  explicitly waiving stack/heap HWM capture for W1"*), deferring hardware HWM
+  readout to W2/Stage 1. **Status: `W1_ACCEPTED_READY_FOR_W2`.** Pre-existing
+  `src/tms99000.c:532` sanitizer shift stays recorded separately; W2 (`mux48`),
+  W3 (`SYS300D` REGEN), flashing, and push have **not** started.
+
 ## References and credits
 
 1. Wilhelms, F. C. (2026, December 28). W1 → W2 → W3 instructions and
