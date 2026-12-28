@@ -2,6 +2,20 @@
 
 This file replaces the competing current-context changelogs for the USB recorder, inspector follow-up, and VDT batch. It records development stages, **not verified local Git commit order or commit IDs**. Earlier “pending” states below belong to their dates/stages; current operating and cleanup boundaries appear first.
 
+## 2026-12-28 — W1 host `sim911` pthread sync/teardown & RP2040 stack/heap HWM probe (`w1-sim911-memstat-20261228`)
+
+- **Host `sim911.c` / `simio.c` / `sim990.c` active-VDT pthread lifecycle & synchronization (7 defects identified and fixed):**
+  - `V911-BUG-1`: Replacing an active `VDT911` in `simio.c` previously called `fclose(DEV_VDT)` (invalid sentinel pointer crash) without stopping/joining the old worker before `memset(&devices[i], 0, ...)`. Fixed by calling `v911stop(&devices[i])` on replacement and overflow-close paths.
+  - `V911-BUG-2`: `v911start()` discarded its `pthread_t` local handle and checked `pthread_create(...) < 0` instead of `!= 0`, while `sim990.c` shutdown only called `CLOSE(sfd)`. Added internal per-slot `V911Worker v911_workers[MAXDEVICES]` (preserving `Device` ABI and surviving `memset(devices, 0, ...)`) and joined teardown via `v911stop()`.
+  - `V911-BUG-3`: Replaced blocking `accept()` and unbounded `while (TRUE)` loops with stop-checked `select()` (`10 ms` poll) + `shutdown(SHUT_RDWR)` wake-up on both client and listen sockets so `v911stop()` joins promptly whether idle or connected.
+  - `V911-BUG-4`: Eliminated shared global `sinme`/`ungetchar` and protected all shared `Device`/`VDTInfo` fields (`screen`, `cursorpos`, `cbreak`, `inchar`, `kbchar`, `kbint`, `intenabled`, `file`) with per-slot mutexes; enforced `inchar` write before `kbchar = TRUE`; added thread-safe `v911poll_kbint()` used by `simio.c`.
+  - `V911-BUG-5`: Enabled `SO_REUSEADDR` in `v911open()` and closed `sfd` on `bind`/`listen` failure.
+  - `V911-BUG-6`: Clamped `cursorpos` strictly to `[0, V911SCREENSIZE - 1]` (previously wrapped to `2048`).
+  - `V911-BUG-7`: Fixed `v911escape()` / `v911doiac()` infinite CPU spin when a client disconnects mid-escape sequence.
+- **RP2040 runtime stack/heap HWM instrumentation (`include/ti990_memstat.h`, `src/ti990_memstat.c`, `main_rp2040.c`, `tms99000_mon.c`):**
+  - Added early `SCRATCH_Y` (`0x20041000..0x20042000`, `4,096` B) stack sentinel painting (`0xA5A55A5A`) and `mallinfo()`/`__end__`/`__HeapLimit` heap HWM reporting at boot and via monitor command `mem`. Zero additional static SRAM (`189,388 / 262,144` B = `72.25%`; `70,708` B unassigned; firmware flash `116,572` B / `1 MB` code window; UF2 `5a3c1ad1...`).
+- **Verification:** New `software/ti990_os/sim990/test_sim911_lifecycle.c` passed **16/16 checks, 0 failures** under **Normal, ASan/UBSan, AND ThreadSanitizer (`-fsanitize=thread`)** (`-Wall -Wextra -Werror`, 0 warnings, 0 data races, 0 leaks). All 12 host/target regression suites passed (`exit 0`). Only on-hardware YD-RP2040 boot HWM capture (no board attached/flashed) and explicit operator W1 acceptance remain before W2. Direction: Frederico Carlos Wilhelms; local execution: Google Antigravity (Gemini Neon, High).
+
 ## 2026-12-28 — W1 local import, target-side capacity registry, SRAM/XIP budget, and IRQ bug fixes (`w1-target-capacity-20261228`)
 
 - **W1 local handover & reconciliation (branch `b_cosci_w1_local`, base `42c97e67`):**

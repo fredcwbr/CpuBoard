@@ -25,6 +25,7 @@ add_executable(tms99000_rp2040
     src/ti990_exfat.c
     src/ti990_pager.c
     src/ti990_devtab.c
+    src/ti990_memstat.c
     src/ti990_mux.c
     src/ti990_rtc.c
     src/ti990_ds1307.c

@@ -1,5 +1,6 @@
 #include "tms99000_mon.h"
 #include "ti990_ds1307.h"
+#include "ti990_memstat.h"
 #include "ti990_rgb.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -282,6 +283,12 @@ void tms99000_mon_run(tms99000_cpu_t *cpu) {
             tms99000_mon_print_regs(cpu);
         } else if (strcmp(cmd, "mmu") == 0) {
             print_mmu_state(cpu);
+        } else if (strcmp(cmd, "mem") == 0) {
+#ifdef PICO_ON_DEVICE
+            ti990_memstat_print();
+#else
+            printf("  MEM : host build (RP2040 stack/heap HWM probe active on PICO_ON_DEVICE)\r\n");
+#endif
         } else if (strcmp(cmd, "sd") == 0) {
             unsigned mhz = 0u;
             if (sscanf(line, "%*s %u", &mhz) == 1 && mhz >= 1u) {

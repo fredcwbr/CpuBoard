@@ -9,6 +9,7 @@
 #include "ti990_exfat.h"
 #include "ti990_pager.h"
 #include "ti990_devtab.h"
+#include "ti990_memstat.h"
 #include "ti990_mux.h"
 #include "ti990_rtc.h"
 #include "ti990_ds1307.h"
@@ -65,6 +66,7 @@ static void rtc_ckon_cb(void *ctx, bool on) {
 }
 
 int main(void) {
+    ti990_memstat_init();
     stdio_init_all();
     stdio_set_translate_crlf(&stdio_usb, false);
     ti990_rgb_init();
@@ -216,6 +218,7 @@ int main(void) {
     }
     printf("  DEV : %u/%u target slots active (Flash-const descriptors)\r\n",
            (unsigned)ti990_devtab_count(&devtab), (unsigned)TI990_MAX_DEVICES);
+    ti990_memstat_print();
     if (exfat_ok) {
         printf("  DISK: MicroSD exFAT (%u/8 units mounted, try=%u, dirty=%s)\r\n",
                (unsigned)exfat_units, sd_tries, exfat_dirty ? "YES" : "no");

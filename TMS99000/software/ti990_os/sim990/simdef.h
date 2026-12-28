@@ -580,6 +580,8 @@ extern int fpyboot (Device *);
 
 extern FILE *v911open (char *, char *, int *);
 extern void v911start (Device *);
+extern void v911stop (Device *);
+extern int v911poll_kbint (Device *);
 extern void v911seto (Device *, uint8);
 extern void v911setz (Device *, uint8);
 extern void v911tb (Device *, uint8);

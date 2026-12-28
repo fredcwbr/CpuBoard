@@ -986,14 +986,14 @@ main (int argc, char **argv)
    {
       if (devices[i].fd != NULL && devices[i].fd != DEV_NULL)
       {
-	 if (devices[i].dev[0] != 'V')
+	 if (devices[i].type == VDT911 || devices[i].fd == DEV_VDT || devices[i].dev[0] == 'V')
 	 {
-	    if (!(devices[i].fd == stdin || devices[i].fd == stdout))
-	       fclose (devices[i].fd);
+	    v911stop (&devices[i]);
 	 }
 	 else
 	 {
-	    CLOSE (devices[i].info.vdtinfo.sfd);
+	    if (!(devices[i].fd == stdin || devices[i].fd == stdout))
+	       fclose (devices[i].fd);
 	 }
       }
    }

@@ -997,15 +997,28 @@ attachit (char *bp, int type, char *mode, char *dev)
 #ifdef SIM990_LP01_CANDIDATE
       if (type == PRINTER) replaced_printer_level = devices[i].intlvl;
 #endif
-      if (!(devices[i].fd == stdin || devices[i].fd == stdout) &&
-	 devices[i].fd != DEV_NULL)
-	    fclose (devices[i].fd);
+      if (devices[i].type == VDT911 || devices[i].fd == DEV_VDT)
+      {
+         v911stop (&devices[i]);
+      }
+      else if (!(devices[i].fd == stdin || devices[i].fd == stdout) &&
+               devices[i].fd != DEV_NULL && devices[i].fd != NULL)
+      {
+         fclose (devices[i].fd);
+      }
    }
    else
    {
       if (devcnt >= MAXDEVICES)
       {
-         if (nfd != DEV_NULL) fclose (nfd);
+         if (nfd == DEV_VDT)
+         {
+            if (sfd >= 0) CLOSE (sfd);
+         }
+         else if (nfd != DEV_NULL && nfd != NULL)
+         {
+            fclose (nfd);
+         }
 	 sprintf (view[0],
 		  "attach: Too many devices, MAXDEVICES = %d",
 		  MAXDEVICES);
@@ -2933,9 +2946,8 @@ checkinterrupts (void)
 	    if (devices[i].dev[0] == 'V')
 	    {
 	       dev = &devices[i];
-	       if (dev->info.vdtinfo.kbint)
+	       if (v911poll_kbint (dev))
 	       {
-		  dev->info.vdtinfo.kbint = FALSE;
 		  keyhit = TRUE;
 #ifdef DEBUG911TASK
 		  fprintf (stderr, "Interrupt 911 keyboard\n");
