@@ -5,6 +5,7 @@
 #include <stdio.h>
 #endif
 
+#ifdef TI990_PAGER_DEBUG_CRC
 static uint32_t page_hash32(const uint8_t *buf) {
     uint32_t h = 2166136261u;
     for (uint32_t i = 0u; i < TI990_PAGER_PAGE_SIZE; i++) {
@@ -13,6 +14,7 @@ static uint32_t page_hash32(const uint8_t *buf) {
     }
     return h;
 }
+#endif
 
 static bool bm_test(const uint32_t bm[32], uint16_t page) {
     return (bm[page >> 5] & (1u << (page & 31u))) != 0u;
@@ -22,12 +24,12 @@ static void bm_set(uint32_t bm[32], uint16_t page) {
     bm[page >> 5] |= (1u << (page & 31u));
 }
 
-void ti990_pager_init(ti990_pager_t *p, uint8_t *sram_192k, uint32_t total_size,
+void ti990_pager_init(ti990_pager_t *p, uint8_t *sram_buf, uint32_t total_size,
                       uint32_t base_lba512, ti990_pager_read512_fn rd,
                       ti990_pager_write512_fn wr, void *ctx) {
     memset(p, 0, sizeof(*p));
-    p->pinned_64k  = sram_192k;
-    p->cache_128k  = sram_192k + TI990_PAGER_PINNED_SIZE;
+    p->pinned_64k  = sram_buf;
+    p->cache_mem   = sram_buf + TI990_PAGER_PINNED_SIZE;
     p->total_size  = (total_size > TI990_PAGER_MAX_SIZE) ? TI990_PAGER_MAX_SIZE : total_size;
     p->base_lba512 = base_lba512;
     p->read512     = rd;
@@ -42,7 +44,9 @@ void ti990_pager_reset(ti990_pager_t *p) {
     memset(p->pinned_64k, 0, TI990_PAGER_PINNED_SIZE);
     memset(p->slots, 0, sizeof(p->slots));
     memset(p->written_bm, 0, sizeof(p->written_bm));
+#ifdef TI990_PAGER_DEBUG_CRC
     memset(p->page_crc, 0, sizeof(p->page_crc));
+#endif
     p->tick           = 0u;
     p->last_page      = 0xFFFFu;
     p->last_ptr       = NULL;
@@ -53,7 +57,7 @@ void ti990_pager_reset(ti990_pager_t *p) {
 static uint8_t *pager_fetch_page(ti990_pager_t *p, uint16_t page, bool is_write) {
     if (page == p->last_page && p->last_ptr) {
         if (is_write) {
-            uint32_t idx = (uint32_t)(p->last_ptr - p->cache_128k) >> TI990_PAGER_PAGE_SHIFT;
+            uint32_t idx = (uint32_t)(p->last_ptr - p->cache_mem) >> TI990_PAGER_PAGE_SHIFT;
             p->slots[idx].dirty = true;
         }
         return p->last_ptr;
@@ -69,7 +73,7 @@ static uint8_t *pager_fetch_page(ti990_pager_t *p, uint16_t page, bool is_write)
             p->slots[idx].lru_tick = ++p->tick;
             if (is_write) p->slots[idx].dirty = true;
             p->last_page = page;
-            p->last_ptr  = p->cache_128k + (idx << TI990_PAGER_PAGE_SHIFT);
+            p->last_ptr  = p->cache_mem + (idx << TI990_PAGER_PAGE_SHIFT);
             return p->last_ptr;
         }
         if (!p->slots[idx].valid) {
@@ -82,7 +86,7 @@ static uint8_t *pager_fetch_page(ti990_pager_t *p, uint16_t page, bool is_write)
     }
 
     /* Cache miss: evict victim if dirty */
-    uint8_t *slot_mem = p->cache_128k + (victim << TI990_PAGER_PAGE_SHIFT);
+    uint8_t *slot_mem = p->cache_mem + (victim << TI990_PAGER_PAGE_SHIFT);
     if (p->slots[victim].valid && p->slots[victim].dirty) {
         uint32_t ev_lba = p->base_lba512 + ((uint32_t)p->slots[victim].page_id << 2);
         if (p->write512) {
@@ -99,9 +103,11 @@ static uint8_t *pager_fetch_page(ti990_pager_t *p, uint16_t page, bool is_write)
             }
             ti990_rgb_set_green(false);
         }
+#ifdef TI990_PAGER_DEBUG_CRC
         if (p->slots[victim].page_id < 512u) {
             p->page_crc[p->slots[victim].page_id] = page_hash32(slot_mem);
         }
+#endif
         bm_set(p->written_bm, p->slots[victim].page_id);
         p->page_evictions++;
     }
@@ -121,6 +127,7 @@ static uint8_t *pager_fetch_page(ti990_pager_t *p, uint16_t page, bool is_write)
 #endif
                 }
             }
+#ifdef TI990_PAGER_DEBUG_CRC
             if (page >= 512u) break;
             uint32_t got = page_hash32(slot_mem);
             if (got == p->page_crc[page]) break;
@@ -128,6 +135,10 @@ static uint8_t *pager_fetch_page(ti990_pager_t *p, uint16_t page, bool is_write)
             printf("\r\n[PAGER CRC ERR page=%u try=%d got=%08lX exp=%08lX]\r\n",
                    (unsigned)page, attempt + 1, (unsigned long)got, (unsigned long)p->page_crc[page]);
             fflush(stdout);
+#endif
+#else
+            (void)attempt;
+            break;
 #endif
         }
         ti990_rgb_set_green(false);

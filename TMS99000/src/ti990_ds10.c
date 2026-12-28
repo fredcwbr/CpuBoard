@@ -1,4 +1,5 @@
 #include "ti990_ds10.h"
+#include <stdlib.h>
 #include <string.h>
 
 /* Academia Co-scientist: dual-controller candidate; see DUAL-TILINE.md.
@@ -36,6 +37,35 @@ bool ti990_ds10_configure(ti990_ds10_t *ds, uint16_t base, uint8_t irq, bool one
     return true;
 }
 
+void ti990_ds10_clear_cache(ti990_ds10_t *ds) {
+    if (!ds || !ds->cache) return;
+    memset(ds->cache, 0, DS10_DIRTY_CACHE_SLOTS * sizeof(ds10_dirty_slot_t));
+    ds->cache_next = 0u;
+}
+
+void ti990_ds10_deinit(ti990_ds10_t *ds) {
+    if (!ds) return;
+    if (ds->cache && ds->cache_owned) {
+        free(ds->cache);
+    }
+    ds->cache = NULL;
+    ds->cache_owned = false;
+    ds->cache_next = 0u;
+}
+
+void ti990_ds10_set_xip_cache(ti990_ds10_t *ds, ds10_dirty_slot_t *slots) {
+    if (!ds) return;
+    if (ds->cache && ds->cache_owned) {
+        free(ds->cache);
+    }
+    ds->cache = slots;
+    ds->cache_owned = false;
+    ds->cache_next = 0u;
+    if (ds->cache) {
+        memset(ds->cache, 0, DS10_DIRTY_CACHE_SLOTS * sizeof(ds10_dirty_slot_t));
+    }
+}
+
 bool ti990_ds10_set_unit(ti990_ds10_t *ds, uint8_t unit,
                         const ti990_disk_geometry_t *geometry, bool ready, bool read_only) {
     if (!ds || unit >= DS10_MAX_UNITS || !valid_geometry(geometry)) return false;
@@ -43,7 +73,7 @@ bool ti990_ds10_set_unit(ti990_ds10_t *ds, uint8_t unit,
     ds->ready[unit] = ready;
     ds->read_only[unit] = read_only;
     /* A changed medium must never inherit an old cached sector. */
-    memset(ds->cache, 0, sizeof(ds->cache));
+    ti990_ds10_clear_cache(ds);
     return true;
 }
 
@@ -53,6 +83,12 @@ void ti990_ds10_set_backend(ti990_ds10_t *ds, ds10_sector_read_fn r, ds10_sector
     ds->ext_read = r;
     ds->ext_write = w;
     ds->ext_ctx = ctx;
+    if (r && ds->cache && ds->cache_owned) {
+        free(ds->cache);
+        ds->cache = NULL;
+        ds->cache_owned = false;
+        ds->cache_next = 0u;
+    }
 }
 
 static uint32_t sector_count(const ti990_disk_geometry_t *g) {
@@ -65,10 +101,12 @@ bool ti990_ds10_read_sector(const ti990_ds10_t *ds, uint8_t unit, uint32_t lba, 
     if (ds->ext_read) return ds->ext_read(ds->ext_ctx, unit, lba, out);
     /* The XIP fallback is ONE medium; never alias units 1..3 onto it. */
     if (unit != 0u) return false;
-    for (uint8_t i = 0; i < DS10_DIRTY_CACHE_SLOTS; i++) {
-        if (ds->cache[i].valid && ds->cache[i].lba == lba) {
-            memcpy(out, ds->cache[i].data, DS10_SECTOR_SIZE);
-            return true;
+    if (ds->cache) {
+        for (uint8_t i = 0; i < DS10_DIRTY_CACHE_SLOTS; i++) {
+            if (ds->cache[i].valid && ds->cache[i].lba == lba) {
+                memcpy(out, ds->cache[i].data, DS10_SECTOR_SIZE);
+                return true;
+            }
         }
     }
     size_t offset = (size_t)lba * DS10_SECTOR_SIZE;
@@ -83,6 +121,12 @@ bool ti990_ds10_write_sector(ti990_ds10_t *ds, uint8_t unit, uint32_t lba, const
     if (ds->ext_write) return ds->ext_write(ds->ext_ctx, unit, lba, in);
     if (ds->ext_read || unit != 0u || !ds->flash_base ||
         (size_t)lba * DS10_SECTOR_SIZE + DS10_SECTOR_SIZE > ds->image_size) return false;
+    if (!ds->cache) {
+        ds->cache = (ds10_dirty_slot_t *)calloc(DS10_DIRTY_CACHE_SLOTS, sizeof(ds10_dirty_slot_t));
+        if (!ds->cache) return false;
+        ds->cache_owned = true;
+        ds->cache_next = 0u;
+    }
     for (uint8_t i = 0; i < DS10_DIRTY_CACHE_SLOTS; i++) {
         if (ds->cache[i].valid && ds->cache[i].lba == lba) {
             memcpy(ds->cache[i].data, in, DS10_SECTOR_SIZE);

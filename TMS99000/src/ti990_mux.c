@@ -17,13 +17,21 @@ static void mux_chan_tx(void *ctx, uint8_t byte) {
     m->raw_tx(m->raw_ctx, byte);
 }
 
-static int mux_chan_rx(void *ctx) {
-    ti990_mux_chan_t *c = (ti990_mux_chan_t *)ctx;
-    ti990_mux_poll_rx(c->parent);
-    if (c->rx_head == c->rx_tail) return -1;
+static bool chan_rx_nonempty(const ti990_mux_chan_t *c) {
+    return c && (c->rx_head != c->rx_tail);
+}
+
+static int chan_rx_pop(ti990_mux_chan_t *c) {
+    if (!c || c->rx_head == c->rx_tail) return -1;
     uint8_t b = c->rx_buf[c->rx_tail];
     c->rx_tail = (uint8_t)((c->rx_tail + 1u) % TI990_MUX_RX_BUF_SIZE);
     return (int)b;
+}
+
+static int mux_chan_rx(void *ctx) {
+    ti990_mux_chan_t *c = (ti990_mux_chan_t *)ctx;
+    ti990_mux_poll_rx(c->parent);
+    return chan_rx_pop(c);
 }
 
 static void push_rx(ti990_mux_chan_t *c, uint8_t b) {
@@ -34,15 +42,82 @@ static void push_rx(ti990_mux_chan_t *c, uint8_t b) {
     }
 }
 
+void ti990_mux_refresh_irq10(ti990_mux_t *mux) {
+    if (!mux || !mux->cpu) return;
+    bool any = false;
+    for (unsigned i = 0u; i < TI990_V911_COUNT; i++) {
+        if (mux->v911[i].kb_ready || chan_rx_nonempty(&mux->ch[i + 1u])) {
+            any = true;
+            break;
+        }
+    }
+    tms99000_set_irq(mux->cpu, 10u, any);
+}
+
+void ti990_mux_refresh_irq8(ti990_mux_t *mux) {
+    if (!mux || !mux->cpu) return;
+    bool any = false;
+    for (unsigned ch = 5u; ch <= 8u; ch++) {
+        const tms99000_uart_t *u = &mux->ch[ch].uart;
+        if (u->rx_ready || chan_rx_nonempty(&mux->ch[ch]) ||
+            (u->xbienb && u->tx_irq_pending)) {
+            any = true;
+            break;
+        }
+    }
+    tms99000_set_irq(mux->cpu, 8u, any);
+}
+
+void ti990_mux_refresh_lp_irq(ti990_mux_t *mux, uint8_t irq_level) {
+    if (!mux || !mux->cpu || irq_level < 1u || irq_level > 15u) return;
+    bool any = false;
+    for (unsigned i = 0u; i < TI990_LP_MAX_COUNT; i++) {
+        const ti990_lp_t *lp = &mux->lp[i];
+        if (lp->enabled && lp->irq_level == irq_level && lp->irq_pending) {
+            any = true;
+            break;
+        }
+    }
+    tms99000_set_irq(mux->cpu, irq_level, any);
+}
+
+static void refresh_all_lp_irqs(ti990_mux_t *mux) {
+    if (!mux || !mux->cpu) return;
+    uint16_t seen = (uint16_t)(1u << TI990_LP_DEFAULT_IRQ);
+    for (unsigned i = 0u; i < TI990_LP_MAX_COUNT; i++) {
+        uint8_t lvl = mux->lp[i].irq_level;
+        if (lvl >= 1u && lvl <= 15u) seen |= (uint16_t)(1u << lvl);
+    }
+    for (uint8_t lvl = 1u; lvl <= 15u; lvl++) {
+        if (seen & (uint16_t)(1u << lvl)) {
+            ti990_mux_refresh_lp_irq(mux, lvl);
+        }
+    }
+}
+
 void ti990_mux_poll_rx(ti990_mux_t *mux) {
     if (!mux || !mux->raw_rx) return;
     int v;
+    bool touched_v911 = false;
+    bool touched_eia = false;
     while ((v = mux->raw_rx(mux->raw_ctx)) >= 0) {
         uint8_t b = (uint8_t)v;
         if (mux->rx_in_esc) {
             mux->rx_in_esc = false;
             if (b == TI990_MUX_ESC) {
-                push_rx(&mux->ch[mux->rx_active_ch], TI990_MUX_ESC);
+                if (mux->rx_active_ch >= 1u && mux->rx_active_ch <= TI990_V911_COUNT) {
+                    ti990_v911_t *vdt = &mux->v911[mux->rx_active_ch - 1u];
+                    if (!vdt->kb_ready && !chan_rx_nonempty(&mux->ch[mux->rx_active_ch])) {
+                        vdt->inchar = TI990_MUX_ESC;
+                        vdt->kb_ready = true;
+                    } else {
+                        push_rx(&mux->ch[mux->rx_active_ch], TI990_MUX_ESC);
+                    }
+                    touched_v911 = true;
+                } else {
+                    push_rx(&mux->ch[mux->rx_active_ch], TI990_MUX_ESC);
+                    if (mux->rx_active_ch >= 5u && mux->rx_active_ch <= 8u) touched_eia = true;
+                }
             } else if (b >= '0' && b < (uint8_t)('0' + TI990_MUX_CHANNELS)) {
                 mux->rx_active_ch = (uint8_t)(b - '0');
             }
@@ -51,18 +126,25 @@ void ti990_mux_poll_rx(ti990_mux_t *mux) {
         } else {
             /* Ch 1..4 -> ST01..ST04 (TI-911 VDTs, IRQ 10); Ch 5..8 -> ST05..ST08 (EIA TMS9902, IRQ 8) */
             if (mux->rx_active_ch >= 1u && mux->rx_active_ch <= TI990_V911_COUNT) {
-                ti990_v911_t *v = &mux->v911[mux->rx_active_ch - 1u];
-                v->inchar = b;
-                v->kb_ready = true;
-                if (mux->cpu) tms99000_set_irq(mux->cpu, 10u, true);
+                ti990_v911_t *vdt = &mux->v911[mux->rx_active_ch - 1u];
+                if (!vdt->kb_ready && !chan_rx_nonempty(&mux->ch[mux->rx_active_ch])) {
+                    vdt->inchar = b;
+                    vdt->kb_ready = true;
+                } else {
+                    /* Preserve strict FIFO ordering and buffer bursts (IRQ-BUG-3 fix) */
+                    push_rx(&mux->ch[mux->rx_active_ch], b);
+                }
+                touched_v911 = true;
             } else {
                 push_rx(&mux->ch[mux->rx_active_ch], b);
-                if (mux->rx_active_ch >= 5u && mux->rx_active_ch <= 8u && mux->cpu) {
-                    tms99000_set_irq(mux->cpu, 8u, true); /* ST05..ST08 EIA -> IRQ Level 8 */
+                if (mux->rx_active_ch >= 5u && mux->rx_active_ch <= 8u) {
+                    touched_eia = true;
                 }
             }
         }
     }
+    if (touched_v911) ti990_mux_refresh_irq10(mux);
+    if (touched_eia)  ti990_mux_refresh_irq8(mux);
 }
 
 void ti990_mux_init(ti990_mux_t *mux, ti990_mux_raw_tx_fn tx, ti990_mux_raw_rx_fn rx, void *ctx) {
@@ -75,6 +157,14 @@ void ti990_mux_init(ti990_mux_t *mux, ti990_mux_raw_tx_fn tx, ti990_mux_raw_rx_f
         mux->v911[i].last_cursor = 0xFFFFu;
         memset(mux->v911[i].screen, ' ', sizeof(mux->v911[i].screen));
     }
+    for (unsigned i = 0; i < TI990_LP_MAX_COUNT; i++) {
+        mux->lp[i].mux_ch = TI990_LP_NO_CHANNEL;
+        mux->lp[i].irq_level = TI990_LP_DEFAULT_IRQ;
+    }
+    /* Default LP01 on CRU R12=0x0180 (bit_base 0x00C0), Ch 9, 7-bit default preserved */
+    (void)ti990_mux_configure_lp(mux, 0u, TI990_LP01_CRU_BASE,
+                                 TI990_LP01_CHANNEL, TI990_LP_DEFAULT_IRQ, false);
+
     mux->panel_switches = 0x0000u; /* Default: DS10 Unit 0 boot */
 
     for (uint8_t i = 0; i < TI990_MUX_CHANNELS; i++) {
@@ -87,24 +177,108 @@ void ti990_mux_init(ti990_mux_t *mux, ti990_mux_raw_tx_fn tx, ti990_mux_raw_rx_f
     }
 }
 
+void ti990_mux_reset_v911(ti990_mux_t *mux, uint8_t idx) {
+    if (!mux || idx >= TI990_V911_COUNT) return;
+    ti990_v911_t *v = &mux->v911[idx];
+    v->wrdsel = false;
+    v->wrdsel_prev = false;
+    v->cursor = 0u;
+    v->last_cursor = 0xFFFFu;
+    v->outchar = 0u;
+    v->inchar = 0u;
+    v->kb_ready = false;
+    v->stcr_seq = false;
+    memset(v->screen, ' ', sizeof(v->screen));
+    mux->ch[idx + 1u].rx_head = 0u;
+    mux->ch[idx + 1u].rx_tail = 0u;
+    ti990_mux_refresh_irq10(mux);
+}
+
+bool ti990_mux_configure_lp(ti990_mux_t *mux, uint8_t idx, uint16_t cru_bit_base,
+                            uint8_t mux_ch, uint8_t irq_level, bool raw_8bit) {
+    if (!mux || idx >= TI990_LP_MAX_COUNT) return false;
+    if ((uint32_t)cru_bit_base + 16u > 0x1000u) return false;
+    if (mux_ch != TI990_LP_NO_CHANNEL && mux_ch >= TI990_MUX_CHANNELS) return false;
+    if (irq_level < 1u || irq_level > 15u) return false;
+
+    /* Reject CRU overlap against other enabled LP slots before mutation */
+    for (uint8_t i = 0u; i < TI990_LP_MAX_COUNT; i++) {
+        if (i == idx || !mux->lp[i].enabled) continue;
+        uint32_t a0 = cru_bit_base, a1 = a0 + 16u;
+        uint32_t b0 = mux->lp[i].cru_bit_base, b1 = b0 + 16u;
+        if ((a0 < b1) && (b0 < a1)) return false;
+    }
+
+    uint8_t old_irq = mux->lp[idx].irq_level;
+    ti990_lp_t *lp = &mux->lp[idx];
+    lp->enabled = true;
+    lp->cru_bit_base = cru_bit_base;
+    lp->mux_ch = mux_ch;
+    lp->irq_level = irq_level;
+    lp->out_latch = 0u;
+    lp->ready = true;
+    lp->irq_en = false;
+    lp->irq_pending = false;
+    lp->raw_8bit = raw_8bit;
+
+    if (old_irq >= 1u && old_irq <= 15u && old_irq != irq_level) {
+        ti990_mux_refresh_lp_irq(mux, old_irq);
+    }
+    ti990_mux_refresh_lp_irq(mux, irq_level);
+    return true;
+}
+
+void ti990_mux_detach_lp(ti990_mux_t *mux, uint8_t idx) {
+    if (!mux || idx >= TI990_LP_MAX_COUNT) return;
+    uint8_t old_irq = mux->lp[idx].irq_level;
+    mux->lp[idx].enabled = false;
+    mux->lp[idx].mux_ch = TI990_LP_NO_CHANNEL;
+    mux->lp[idx].out_latch = 0u;
+    mux->lp[idx].ready = false;
+    mux->lp[idx].irq_en = false;
+    mux->lp[idx].irq_pending = false;
+    if (old_irq >= 1u && old_irq <= 15u) {
+        ti990_mux_refresh_lp_irq(mux, old_irq);
+    }
+}
+
+void ti990_mux_reset_lp(ti990_mux_t *mux, uint8_t idx, bool reenable_irq) {
+    if (!mux || idx >= TI990_LP_MAX_COUNT) return;
+    ti990_lp_t *lp = &mux->lp[idx];
+    if (!lp->enabled) return;
+    lp->out_latch = 0u;
+    lp->irq_pending = false;
+    lp->ready = true;
+    lp->irq_en = reenable_irq;
+    lp->reset_count++;
+    ti990_mux_refresh_lp_irq(mux, lp->irq_level);
+}
+
 void ti990_mux_reset(ti990_mux_t *mux) {
     if (!mux) return;
     mux->panel_leds = 0u;
     mux->panel_ready = true;
-    for (unsigned i = 0; i < TI990_V911_COUNT; i++) {
-        mux->v911[i].wrdsel = false;
-        mux->v911[i].wrdsel_prev = false;
-        mux->v911[i].cursor = 0u;
-        mux->v911[i].last_cursor = 0xFFFFu;
-        mux->v911[i].kb_ready = false;
-        mux->v911[i].stcr_seq = false;
-        memset(mux->v911[i].screen, ' ', sizeof(mux->v911[i].screen));
+    for (uint8_t i = 0u; i < TI990_V911_COUNT; i++) {
+        ti990_mux_reset_v911(mux, i);
+    }
+    for (uint8_t i = 0u; i < TI990_LP_MAX_COUNT; i++) {
+        if (mux->lp[i].enabled) {
+            ti990_mux_reset_lp(mux, i, false);
+        }
     }
     mux->rx_in_esc = false;
     for (uint8_t i = 0; i < TI990_MUX_CHANNELS; i++) {
         mux->ch[i].rx_head = 0u;
         mux->ch[i].rx_tail = 0u;
+        mux->ch[i].uart.rx_ready = false;
+        mux->ch[i].uart.xbienb = false;
+        mux->ch[i].uart.tx_irq_pending = false;
+        mux->ch[i].uart.ldctrl = false;
     }
+    ti990_mux_refresh_irq10(mux);
+    ti990_mux_refresh_irq8(mux);
+    refresh_all_lp_irqs(mux);
+
     /* Clear host VDT framebuffers & terminals on Ch 1..TI990_V911_COUNT, then return to Ch 0 */
     static const char cls[] = "\x1b[2J\x1b[H";
     for (unsigned ch = 1u; ch <= TI990_V911_COUNT; ch++) {
@@ -130,6 +304,18 @@ void ti990_mux_attach(tms99000_cpu_t *cpu, ti990_mux_t *mux) {
     cpu->cru_ctx = mux;
 }
 
+static ti990_lp_t *find_lp_for_cru(ti990_mux_t *m, uint16_t bit_addr, uint16_t *out_off) {
+    for (unsigned i = 0u; i < TI990_LP_MAX_COUNT; i++) {
+        ti990_lp_t *lp = &m->lp[i];
+        if (!lp->enabled) continue;
+        if (bit_addr >= lp->cru_bit_base && bit_addr < (uint16_t)(lp->cru_bit_base + 16u)) {
+            if (out_off) *out_off = (uint16_t)(bit_addr - lp->cru_bit_base);
+            return lp;
+        }
+    }
+    return NULL;
+}
+
 uint8_t ti990_mux_cru_read(void *ctx, uint16_t bit_addr) {
     ti990_mux_t *m = (ti990_mux_t *)ctx;
     /* TI-990/10 Front Panel CRU (R12 = 0x1FE0 -> bit_addr 0x0FF0..0x0FFF) */
@@ -149,27 +335,29 @@ uint8_t ti990_mux_cru_read(void *ctx, uint16_t bit_addr) {
     if (m->mmu && bit_addr >= TI990_MMU_CRU_BASE && bit_addr < TI990_MMU_CRU_BASE + 16u) {
         return ti990_mmu_cru_read(m->mmu, bit_addr);
     }
-    /* Alias TI-911 VDT Console 0 (CRU 0x0100 -> bit_addr 0x0080..0x009F) & EIA 0x0000 to Ch 0 */
+    /* Alias EIA 0x0000..0x001F to Ch 0 */
     if (bit_addr < 0x20u) {
         return tms99000_uart_cru_read(&m->ch[0].uart, (uint16_t)(m->ch[0].uart.cru_bit_base + bit_addr));
     }
-    /* TI-911 VDTs: ST01..ST03 (CRU 0x0100/0x0120/0x0140 -> 0x0080..0x00AF, Ch 1..3) */
+    /* TI-911 VDTs: ST01..ST04 (CRU 0x0100..0x0160 -> bit_addr 0x0080..0x00BF, Ch 1..4) */
     if (bit_addr >= 0x0080u && bit_addr < (uint16_t)(0x0080u + TI990_V911_COUNT * 0x10u)) {
         uint8_t idx = (uint8_t)((bit_addr - 0x0080u) >> 4);
         uint8_t ch_id = (uint8_t)(idx + 1u);
         ti990_v911_t *v = &m->v911[idx];
         uint16_t off = (uint16_t)((bit_addr - 0x0080u) & 0x0Fu);
-        if (!v->kb_ready) {
-            int c = mux_chan_rx(&m->ch[ch_id]);
-            if (c >= 0) {
-                v->inchar = (uint8_t)c;
-                v->kb_ready = true;
-                if (m->cpu) tms99000_set_irq(m->cpu, 10u, true); /* 911 VDT IRQ Level 10 */
-            }
-        }
         if (off == 15u) { /* TB 15: Keyboard Ready */
+            /* Only pop queued RX bytes on TB 15, never mid-STCR (off 8..14) */
+            if (!v->kb_ready) {
+                int c = mux_chan_rx(&m->ch[ch_id]);
+                if (c >= 0) {
+                    v->inchar = (uint8_t)c;
+                    v->kb_ready = true;
+                }
+            }
             bool rdy = v->kb_ready;
             v->kb_ready = false;
+            /* Recompute aggregate IRQ10 so sibling V911s or queued bursts are never stranded */
+            ti990_mux_refresh_irq10(m);
             return rdy ? 1u : 0u;
         }
         if (!v->wrdsel) {
@@ -187,15 +375,20 @@ uint8_t ti990_mux_cru_read(void *ctx, uint16_t bit_addr) {
         }
         return 0u;
     }
-    /* LP01 Line Printer (CRU 0x0180 -> bit_addr 0x00C0..0x00CF, bridged to Ch 2 /tmp/ti990_tty2) */
-    if (bit_addr >= TI990_LP01_CRU_BASE && bit_addr < TI990_LP01_CRU_BASE + 16u) {
-        uint16_t off = (uint16_t)(bit_addr - TI990_LP01_CRU_BASE);
-        return (off == 0u || off == 15u) ? 1u : 0u;
+    /* Configured Line Printers (default LP01 @ CRU R12=0x0180 -> bit_addr 0x00C0..0x00CF) */
+    uint16_t lp_off = 0u;
+    ti990_lp_t *lp = find_lp_for_cru(m, bit_addr, &lp_off);
+    if (lp) {
+        return (lp_off == 0u || lp_off == 15u) ? (lp->ready ? 1u : 0u) : 0u;
     }
     for (uint8_t i = 0; i < TI990_MUX_CHANNELS; i++) {
         uint16_t base = m->ch[i].uart.cru_bit_base;
         if (bit_addr >= base && bit_addr < base + 0x20u) {
-            return tms99000_uart_cru_read(&m->ch[i].uart, bit_addr);
+            uint8_t bit = tms99000_uart_cru_read(&m->ch[i].uart, bit_addr);
+            if (i >= 5u && i <= 8u) {
+                ti990_mux_refresh_irq8(m);
+            }
+            return bit;
         }
     }
     return 0u;
@@ -223,7 +416,7 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
         tms99000_uart_cru_write(&m->ch[0].uart, (uint16_t)(m->ch[0].uart.cru_bit_base + bit_addr), val);
         return;
     }
-    /* TI-911 VDTs: ST01..ST03 (CRU 0x0100/0x0120/0x0140 -> 0x0080..0x00AF, Ch 1..3) */
+    /* TI-911 VDTs: ST01..ST04 (CRU 0x0100..0x0160 -> bit_addr 0x0080..0x00BF, Ch 1..4) */
     if (bit_addr >= 0x0080u && bit_addr < (uint16_t)(0x0080u + TI990_V911_COUNT * 0x10u)) {
         uint8_t idx = (uint8_t)((bit_addr - 0x0080u) >> 4);
         uint8_t ch_id = (uint8_t)(idx + 1u);
@@ -283,18 +476,39 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
         }
         return;
     }
-    /* LP01 Line Printer (CRU 0x0180 -> bit_addr 0x00C0..0x00CF, bridged to Ch 2 /tmp/ti990_tty2) */
-    if (bit_addr >= TI990_LP01_CRU_BASE && bit_addr < TI990_LP01_CRU_BASE + 16u) {
-        uint16_t off = (uint16_t)(bit_addr - TI990_LP01_CRU_BASE);
-        if (off < 8u) {
-            if (val) m->lp01_char |= (uint8_t)(1u << off);
-            else     m->lp01_char &= (uint8_t)~(1u << off);
-            if (off == 7u) {
-                uint8_t ch = (uint8_t)(m->lp01_char & 0x7Fu);
-                if (ch == '\r' || ch == '\n' || ch == '\f' || (ch >= 0x20u && ch <= 0x7Eu)) {
-                    mux_chan_tx(&m->ch[TI990_LP01_CHANNEL], ch);
+    /* Configured Line Printers (default LP01 @ CRU R12=0x0180 -> bit_addr 0x00C0..0x00CF) */
+    uint16_t lp_off = 0u;
+    ti990_lp_t *lp = find_lp_for_cru(m, bit_addr, &lp_off);
+    if (lp) {
+        if (lp_off < 8u) {
+            if (val) lp->out_latch |= (uint8_t)(1u << lp_off);
+            else     lp->out_latch &= (uint8_t)~(1u << lp_off);
+            if (lp_off == 7u && lp->ready) {
+                if (lp->mux_ch < TI990_MUX_CHANNELS) {
+                    if (lp->raw_8bit) {
+                        mux_chan_tx(&m->ch[lp->mux_ch], lp->out_latch);
+                    } else {
+                        uint8_t ch = (uint8_t)(lp->out_latch & 0x7Fu);
+                        if (ch == '\r' || ch == '\n' || ch == '\f' ||
+                            (ch >= 0x20u && ch <= 0x7Eu)) {
+                            mux_chan_tx(&m->ch[lp->mux_ch], ch);
+                        }
+                    }
+                }
+                if (lp->irq_en) {
+                    lp->irq_pending = true;
+                    ti990_mux_refresh_lp_irq(m, lp->irq_level);
                 }
             }
+        } else if (lp_off == 15u) {
+            if (val) {
+                /* SBO 15: enable printer interrupt generation */
+                lp->irq_en = true;
+            } else {
+                /* SBZ 15: acknowledge this LP's pending interrupt; recompute aggregate level */
+                lp->irq_pending = false;
+            }
+            ti990_mux_refresh_lp_irq(m, lp->irq_level);
         }
         return;
     }
@@ -302,8 +516,14 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
         uint16_t base = m->ch[i].uart.cru_bit_base;
         if (bit_addr >= base && bit_addr < base + 0x20u) {
             tms99000_uart_cru_write(&m->ch[i].uart, bit_addr, val);
-            if (i >= 5u && i <= 8u && m->cpu && m->ch[i].uart.xbienb && m->ch[i].uart.tx_irq_pending) {
-                tms99000_set_irq(m->cpu, 8u, true); /* ST05..ST08 EIA TX-empty IRQ Level 8 */
+            if (i >= 5u && i <= 8u) {
+                tms99000_uart_t *u = &m->ch[i].uart;
+                if (bit_addr == (uint16_t)(base + 31u) && val) {
+                    u->rx_ready = false;
+                    m->ch[i].rx_head = 0u;
+                    m->ch[i].rx_tail = 0u;
+                }
+                ti990_mux_refresh_irq8(m);
             }
             return;
         }

@@ -82,11 +82,15 @@ typedef struct ti990_ds10 {
     uint32_t          read_count;
     uint32_t          write_count;
 
-    ds10_dirty_slot_t cache[DS10_DIRTY_CACHE_SLOTS];
-    uint8_t           cache_next;
+    ds10_dirty_slot_t *cache;
+    bool               cache_owned;
+    uint8_t            cache_next;
 } ti990_ds10_t;
 
 void     ti990_ds10_init(ti990_ds10_t *ds, const uint8_t *flash_base, size_t image_size, ti990_mmu_t *mmu);
+void     ti990_ds10_deinit(ti990_ds10_t *ds);
+void     ti990_ds10_set_xip_cache(ti990_ds10_t *ds, ds10_dirty_slot_t *slots);
+void     ti990_ds10_clear_cache(ti990_ds10_t *ds);
 bool     ti990_ds10_configure(ti990_ds10_t *ds, uint16_t base, uint8_t irq, bool one_hot);
 bool     ti990_ds10_set_unit(ti990_ds10_t *ds, uint8_t unit,
                             const ti990_disk_geometry_t *geometry, bool ready, bool read_only);

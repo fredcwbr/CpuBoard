@@ -409,7 +409,7 @@ void tms99000_mon_run(tms99000_cpu_t *cpu) {
                 ti990_rgb_set_red(false);
                 if (mon_ds10) {
                     memset(mon_ds10->regs, 0, sizeof(mon_ds10->regs));
-                    memset(mon_ds10->cache, 0, sizeof(mon_ds10->cache));
+                    ti990_ds10_clear_cache(mon_ds10);
                     mon_ds10->regs[7] = DS10_STAT_IDLE;
                     mon_ds10->read_count = 0u;
                     mon_ds10->write_count = 0u;

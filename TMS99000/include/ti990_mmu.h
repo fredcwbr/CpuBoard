@@ -9,7 +9,8 @@
 /*
  * TI-990/10A Memory Mapping Unit (MMU)
  *
- * - Physical RAM: 192 KB (196,608 bytes = 98,304 words) in RP2040 internal SRAM
+ * - Physical RAM: 160 KB (163,840 bytes = 81,920 words) in RP2040 internal SRAM
+ *   (64 KB pinned + 96 KB 16x3-way LRU pager cache when SD pager is active)
  * - 3 Map Files (M0, M1, M2), each with 3 Limit/Bias segment pairs:
  *     Segment 0: logical < L0  -> phys = B0 + logical
  *     Segment 1: logical < L1  -> phys = B1 + logical
@@ -18,7 +19,7 @@
  * - Up to four nonoverlapping TILINE register ranges in 0xF800..0xFBFF
  */
 
-#define TI990_PHYS_RAM_SIZE   (192u * 1024u)
+#define TI990_PHYS_RAM_SIZE   (160u * 1024u)
 #define TI990_MMU_CRU_BASE    0x0FD0u  /* CRU R12 = 0x1FA0 */
 #define TI990_TPCS_IO_BASE    0xF800u  /* Standard TI-990/10 WD800/DS10 TPCS */
 #define TI990_TPCS_IO_END     0xF80Fu

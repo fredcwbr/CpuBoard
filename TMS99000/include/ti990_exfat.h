@@ -42,6 +42,9 @@ typedef struct ti990_exfat {
     uint32_t           root_cluster;
     uint32_t           sectors_per_cluster; /* in 512-byte sectors */
 
+    uint8_t           *io_buf;              /* Heap-allocated 512-byte sector I/O buffer */
+    uint8_t           *fat_buf;             /* Heap-allocated 512-byte FAT traversal buffer */
+
     ti990_exfat_file_t units[TI990_EXFAT_MAX_UNITS];
 } ti990_exfat_t;
 
@@ -53,6 +56,7 @@ typedef struct ti990_exfat_bank {
 bool ti990_exfat_bind_bank(ti990_exfat_bank_t *bank, ti990_exfat_t *fs,
                            uint8_t first_unit, ti990_ds10_t *controller);
 bool ti990_exfat_mount(ti990_exfat_t *fs, exfat_blk_read_fn r, exfat_blk_write_fn w, void *ctx);
+void ti990_exfat_unmount(ti990_exfat_t *fs);
 bool ti990_exfat_attach_unit(ti990_exfat_t *fs, uint8_t unit, const char *filename);
 bool ti990_exfat_find_contiguous(const ti990_exfat_t *fs, const char *filename,
                                  uint32_t *out_start_lba512, uint64_t *out_size);

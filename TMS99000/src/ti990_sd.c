@@ -1,6 +1,7 @@
 #include "ti990_sd.h"
 #include "pico/stdlib.h"
 #include "hardware/spi.h"
+#include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 
@@ -208,19 +209,35 @@ bool ti990_sd_blk_write(void *ctx, uint32_t lba512, const uint8_t buf[512]) {
     return ti990_sd_write_block512((const ti990_sd_t *)ctx, lba512, buf);
 }
 
+void ti990_sd_deinit(ti990_sd_t *sd) {
+    if (!sd) return;
+    free(sd->blk_buf);
+    sd->blk_buf = NULL;
+    sd->initialized = false;
+}
+
+static uint8_t *sd_ensure_blk_buf(ti990_sd_t *sd) {
+    if (!sd) return NULL;
+    if (!sd->blk_buf) {
+        sd->blk_buf = (uint8_t *)malloc(512u);
+    }
+    return sd->blk_buf;
+}
+
 bool ti990_sd_ds10_read(void *ctx, uint8_t unit, uint32_t lba, uint8_t out[DS10_SECTOR_SIZE]) {
     if (unit != 0u) return false; /* raw card is one medium, not four aliases */
-    const ti990_sd_t *sd = (const ti990_sd_t *)ctx;
-    uint8_t blk[512];
-    if (!ti990_sd_read_block512(sd, lba >> 1, blk)) return false;
+    ti990_sd_t *sd = (ti990_sd_t *)ctx;
+    uint8_t *blk = sd_ensure_blk_buf(sd);
+    if (!blk || !ti990_sd_read_block512(sd, lba >> 1, blk)) return false;
     memcpy(out, blk + ((lba & 1u) ? 256u : 0u), DS10_SECTOR_SIZE);
     return true;
 }
 
 bool ti990_sd_ds10_write(void *ctx, uint8_t unit, uint32_t lba, const uint8_t in[DS10_SECTOR_SIZE]) {
     if (unit != 0u) return false;
-    const ti990_sd_t *sd = (const ti990_sd_t *)ctx;
-    uint8_t blk[512];
+    ti990_sd_t *sd = (ti990_sd_t *)ctx;
+    uint8_t *blk = sd_ensure_blk_buf(sd);
+    if (!blk) return false;
     uint32_t b = lba >> 1;
     if (!ti990_sd_read_block512(sd, b, blk)) return false;
     memcpy(blk + ((lba & 1u) ? 256u : 0u), in, DS10_SECTOR_SIZE);

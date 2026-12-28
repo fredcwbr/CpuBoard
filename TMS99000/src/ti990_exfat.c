@@ -1,5 +1,6 @@
 #include "ti990_exfat.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static uint16_t rd16le(const uint8_t *p) {
@@ -24,27 +25,51 @@ static uint32_t cluster_to_lba(const ti990_exfat_t *fs, uint32_t cluster) {
 }
 
 static uint32_t next_cluster(const ti990_exfat_t *fs, uint32_t cluster) {
+    if (!fs || !fs->fat_buf) return 0xFFFFFFFFu;
     uint32_t fat_sec = fs->fat_lba + (cluster / 128u);
     uint32_t idx = (cluster % 128u) * 4u;
-    uint8_t blk[512];
+    uint8_t *blk = fs->fat_buf;
     if (!fs->blk_read(fs->blk_ctx, fat_sec, blk)) return 0xFFFFFFFFu;
     return rd32le(blk + idx);
 }
 
+void ti990_exfat_unmount(ti990_exfat_t *fs) {
+    if (!fs) return;
+    free(fs->io_buf);
+    free(fs->fat_buf);
+    fs->io_buf = NULL;
+    fs->fat_buf = NULL;
+    fs->mounted = false;
+}
+
 bool ti990_exfat_mount(ti990_exfat_t *fs, exfat_blk_read_fn r, exfat_blk_write_fn w, void *ctx) {
+    if (!fs) return false;
     memset(fs, 0, sizeof(*fs));
     fs->blk_read = r;
     fs->blk_write = w;
     fs->blk_ctx = ctx;
     if (!r) return false;
 
-    uint8_t blk[512];
-    if (!r(ctx, 0u, blk)) return false;
+    fs->io_buf = (uint8_t *)malloc(512u);
+    fs->fat_buf = (uint8_t *)malloc(512u);
+    if (!fs->io_buf || !fs->fat_buf) {
+        ti990_exfat_unmount(fs);
+        return false;
+    }
+
+    uint8_t *blk = fs->io_buf;
+    if (!r(ctx, 0u, blk)) {
+        ti990_exfat_unmount(fs);
+        return false;
+    }
 
     uint32_t vbr_lba = 0u;
     if (memcmp(blk + 3, "EXFAT   ", 8) != 0) {
         /* Check MBR partition table for exFAT/NTFS (type 0x07) */
-        if (blk[510] != 0x55u || blk[511] != 0xAAu) return false;
+        if (blk[510] != 0x55u || blk[511] != 0xAAu) {
+            ti990_exfat_unmount(fs);
+            return false;
+        }
         bool found = false;
         for (int p = 0; p < 4; p++) {
             const uint8_t *ent = blk + 446 + p * 16;
@@ -54,13 +79,22 @@ bool ti990_exfat_mount(ti990_exfat_t *fs, exfat_blk_read_fn r, exfat_blk_write_f
                 break;
             }
         }
-        if (!found || !r(ctx, vbr_lba, blk)) return false;
-        if (memcmp(blk + 3, "EXFAT   ", 8) != 0) return false;
+        if (!found || !r(ctx, vbr_lba, blk)) {
+            ti990_exfat_unmount(fs);
+            return false;
+        }
+        if (memcmp(blk + 3, "EXFAT   ", 8) != 0) {
+            ti990_exfat_unmount(fs);
+            return false;
+        }
     }
 
     uint8_t bps_shift = blk[108];
     uint8_t spc_shift = blk[109];
-    if (bps_shift != 9u || spc_shift > 16u) return false; /* Require 512-byte sectors */
+    if (bps_shift != 9u || spc_shift > 16u) { /* Require 512-byte sectors */
+        ti990_exfat_unmount(fs);
+        return false;
+    }
 
     fs->part_lba = vbr_lba;
     fs->fat_lba = vbr_lba + rd32le(blk + 80);
@@ -73,11 +107,11 @@ bool ti990_exfat_mount(ti990_exfat_t *fs, exfat_blk_read_fn r, exfat_blk_write_f
 }
 
 static bool find_root_file(const ti990_exfat_t *fs, const char *filename, ti990_exfat_file_t *out) {
-    if (!fs || !fs->mounted || !filename || !out) return false;
+    if (!fs || !fs->mounted || !fs->io_buf || !filename || !out) return false;
 
     size_t target_len = strlen(filename);
     uint32_t cluster = fs->root_cluster;
-    uint8_t blk[512];
+    uint8_t *blk = fs->io_buf;
 
     bool in_file = false;
     uint8_t name_len = 0;
@@ -149,8 +183,8 @@ bool ti990_exfat_attach_unit(ti990_exfat_t *fs, uint8_t unit, const char *filena
     f->geometry = ti990_geometry_wd500; /* legacy raw 256-byte images */
     f->header_skip = 0u;
     if (f->data_length % 256u == 16u) {
-        uint8_t block[512];
-        if (!fs->blk_read(fs->blk_ctx, cluster_to_lba(fs, f->first_cluster), block)) goto reject;
+        uint8_t *block = fs->io_buf;
+        if (!block || !fs->blk_read(fs->blk_ctx, cluster_to_lba(fs, f->first_cluster), block)) goto reject;
         uint32_t c = rd32be(block), h = rd32be(block + 4), s = rd32be(block + 8), b = rd32be(block + 12);
         /* Reject unsupported full-sector/overhead media instead of truncating. */
         if (!c || c > 2047u || !h || h > 31u || !s || s > 255u || b != 256u ||
@@ -190,13 +224,13 @@ uint8_t ti990_exfat_auto_attach(ti990_exfat_t *fs) {
 }
 
 void ti990_exfat_list_root(const ti990_exfat_t *fs) {
-    if (!fs || !fs->mounted) {
+    if (!fs || !fs->mounted || !fs->io_buf) {
         printf("exFAT not mounted.\r\n");
         return;
     }
     printf("exFAT Root Directory:\r\n");
     uint32_t cluster = fs->root_cluster;
-    uint8_t blk[512];
+    uint8_t *blk = fs->io_buf;
     bool in_file = false;
     uint8_t name_len = 0, name_pos = 0;
     uint64_t fsize = 0;
@@ -274,7 +308,7 @@ static bool resolve_byte_lba512(const ti990_exfat_t *fs, const ti990_exfat_file_
 
 bool ti990_exfat_ds10_read(void *ctx, uint8_t unit, uint32_t lba256, uint8_t out[DS10_SECTOR_SIZE]) {
     const ti990_exfat_t *fs = (const ti990_exfat_t *)ctx;
-    if (!fs || !fs->mounted || unit >= TI990_EXFAT_MAX_UNITS) return false;
+    if (!fs || !fs->mounted || !fs->io_buf || unit >= TI990_EXFAT_MAX_UNITS) return false;
     const ti990_exfat_file_t *f = &fs->units[unit];
 
     /* Header was parsed and validated at attachment; never guess per I/O. */
@@ -284,7 +318,7 @@ bool ti990_exfat_ds10_read(void *ctx, uint8_t unit, uint32_t lba256, uint8_t out
     uint32_t lba512 = 0, off_in_blk = 0;
     if (!resolve_byte_lba512(fs, f, byte_off, &lba512, &off_in_blk)) return false;
 
-    uint8_t blk[512];
+    uint8_t *blk = fs->io_buf;
     if (!fs->blk_read(fs->blk_ctx, lba512, blk)) return false;
 
     uint32_t first = 512u - off_in_blk;
@@ -302,7 +336,7 @@ bool ti990_exfat_ds10_read(void *ctx, uint8_t unit, uint32_t lba256, uint8_t out
 
 bool ti990_exfat_ds10_write(void *ctx, uint8_t unit, uint32_t lba256, const uint8_t in[DS10_SECTOR_SIZE]) {
     const ti990_exfat_t *fs = (const ti990_exfat_t *)ctx;
-    if (!fs || !fs->mounted || !fs->blk_write || unit >= TI990_EXFAT_MAX_UNITS) return false;
+    if (!fs || !fs->mounted || !fs->io_buf || !fs->blk_write || unit >= TI990_EXFAT_MAX_UNITS) return false;
     const ti990_exfat_file_t *f = &fs->units[unit];
 
     uint64_t byte_off = f->header_skip + (uint64_t)lba256 * DS10_SECTOR_SIZE;
@@ -311,7 +345,7 @@ bool ti990_exfat_ds10_write(void *ctx, uint8_t unit, uint32_t lba256, const uint
     uint32_t lba512 = 0, off_in_blk = 0;
     if (!resolve_byte_lba512(fs, f, byte_off, &lba512, &off_in_blk)) return false;
 
-    uint8_t blk[512];
+    uint8_t *blk = fs->io_buf;
     if (!fs->blk_read(fs->blk_ctx, lba512, blk)) return false;
 
     uint32_t first = 512u - off_in_blk;

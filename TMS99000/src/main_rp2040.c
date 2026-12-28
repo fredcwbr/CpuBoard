@@ -8,14 +8,16 @@
 #include "ti990_sd.h"
 #include "ti990_exfat.h"
 #include "ti990_pager.h"
+#include "ti990_devtab.h"
 #include "ti990_mux.h"
 #include "ti990_rtc.h"
 #include "ti990_ds1307.h"
 #include "ti990_rgb.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-/* 192 KB physical RAM in RP2040 internal SRAM (64K..96K words for DX10) */
+/* 160 KB physical RAM in RP2040 internal SRAM (64 KB pinned + 96 KB 16x3-way LRU pager cache) */
 static uint8_t phys_ram[TI990_PHYS_RAM_SIZE];
 
 /* 15 MB QSPI Flash XIP window for DS10 DX10 disk pack (0x10100000..0x10FFFFFF) */
@@ -30,6 +32,7 @@ static ti990_exfat_bank_t disk_banks[2];
 static ti990_sd_t      sd;
 static ti990_exfat_t   exfat;
 static ti990_pager_t   pager;
+static ti990_devtab_t  devtab;
 static ti990_mux_t     mux;
 static ti990_rtc_t     rtc;
 static struct repeating_timer rtc_timer;
@@ -75,10 +78,15 @@ int main(void) {
     memset(phys_ram, 0, sizeof(phys_ram));
     tms99000_init(&cpu, phys_ram, sizeof(phys_ram));
 
-    /* Attach TI-990/10A 192 KB MMU + Official TI-990/10 Boot ROM @ 0xF800 */
+    /* Attach TI-990/10A 160 KB MMU + Official TI-990/10 Boot ROM @ 0xF800 */
     ti990_mmu_init(&mmu, phys_ram, sizeof(phys_ram));
     ti990_mmu_set_boot_rom(&mmu, ti990_10_boot_rom, true);
     ti990_mmu_attach(&cpu, &mmu);
+
+    /* Load Flash-.rodata baseline descriptors into the 48-slot target device registry */
+    if (ti990_devtab_load_rp2040_baseline(&devtab) != TI990_DEV_OK) {
+        panic("Invalid RP2040 target device registry baseline");
+    }
 
     /* Attach TILINE DS10 Disk Controller:
      *   1. MicroSD SPI0 with exFAT multi-disk (DS10_0.DSK .. DS10_7.DSK)
@@ -116,10 +124,13 @@ int main(void) {
         if (ti990_exfat_mount(&exfat, ti990_sd_blk_read, ti990_sd_blk_write, &sd)) {
             exfat_ok = true;
             {
-                uint8_t vbr[512];
-                if (ti990_sd_blk_read(&sd, exfat.part_lba, vbr)) {
-                    uint16_t vflags = (uint16_t)vbr[106] | ((uint16_t)vbr[107] << 8);
-                    exfat_dirty = (vflags & 0x0002u) != 0u;
+                uint8_t *vbr = (uint8_t *)malloc(512u);
+                if (vbr) {
+                    if (ti990_sd_blk_read(&sd, exfat.part_lba, vbr)) {
+                        uint16_t vflags = (uint16_t)vbr[106] | ((uint16_t)vbr[107] << 8);
+                        exfat_dirty = (vflags & 0x0002u) != 0u;
+                    }
+                    free(vbr);
                 }
             }
             exfat_units = ti990_exfat_auto_attach(&exfat);
@@ -146,14 +157,19 @@ int main(void) {
                 }
             }
             if (pager_file != NULL) {
-                /* 1-block SD write/readback self-test on swap file */
-                uint8_t wb[512], rb[512];
-                for (unsigned i = 0; i < 512u; i++) wb[i] = (uint8_t)(0xA5u ^ i);
-                bool wr_ok = ti990_sd_blk_write(&sd, swap_lba, wb);
-                bool rd_ok = wr_ok && ti990_sd_blk_read(&sd, swap_lba, rb);
-                sd_rw_ok = rd_ok && (memcmp(wb, rb, 512u) == 0);
-                memset(wb, 0, 512u);
-                ti990_sd_blk_write(&sd, swap_lba, wb);
+                /* 1-block SD write/readback self-test on swap file (heap-allocated to protect SCRATCH_Y stack) */
+                uint8_t *wb = (uint8_t *)malloc(512u);
+                uint8_t *rb = (uint8_t *)malloc(512u);
+                if (wb && rb) {
+                    for (unsigned i = 0; i < 512u; i++) wb[i] = (uint8_t)(0xA5u ^ i);
+                    bool wr_ok = ti990_sd_blk_write(&sd, swap_lba, wb);
+                    bool rd_ok = wr_ok && ti990_sd_blk_read(&sd, swap_lba, rb);
+                    sd_rw_ok = rd_ok && (memcmp(wb, rb, 512u) == 0);
+                    memset(wb, 0, 512u);
+                    ti990_sd_blk_write(&sd, swap_lba, wb);
+                }
+                free(rb);
+                free(wb);
 
                 ti990_pager_init(&pager, phys_ram, pager_total_size, swap_lba,
                                  ti990_sd_blk_read, ti990_sd_blk_write, &sd);
@@ -190,12 +206,16 @@ int main(void) {
 
     printf("\r\nTI-990/10A (TMS99000) RP2040 Platform Ready:\r\n");
     if (pager_ok) {
-        printf("  RAM : %u KB paged (64 KB pinned + 128 KB LRU cache via %s, SD RW: %s)\r\n",
-               (unsigned)(pager_total_size / 1024u), pager_file, sd_rw_ok ? "PASS" : "FAIL");
+        printf("  RAM : %u KB paged (64 KB pinned + %u KB LRU cache via %s, SD RW: %s)\r\n",
+               (unsigned)(pager_total_size / 1024u),
+               (unsigned)(TI990_PAGER_CACHE_SIZE / 1024u),
+               pager_file, sd_rw_ok ? "PASS" : "FAIL");
     } else {
         printf("  RAM : %u KB mapped (3 map files; add RAM1M.BIN or RAM512K.BIN on SD)\r\n",
                (unsigned)(TI990_PHYS_RAM_SIZE / 1024u));
     }
+    printf("  DEV : %u/%u target slots active (Flash-const descriptors)\r\n",
+           (unsigned)ti990_devtab_count(&devtab), (unsigned)TI990_MAX_DEVICES);
     if (exfat_ok) {
         printf("  DISK: MicroSD exFAT (%u/8 units mounted, try=%u, dirty=%s)\r\n",
                (unsigned)exfat_units, sd_tries, exfat_dirty ? "YES" : "no");

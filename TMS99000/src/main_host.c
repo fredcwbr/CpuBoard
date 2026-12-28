@@ -231,6 +231,8 @@ static int run_self_tests(void) {
     tms99000_step(&cpu);
     CHECK(cpu.wp == 0x0700u && cpu.pc == 0x0800u, "RTC Level 5 IRQ vector");
 
+    ti990_exfat_unmount(&exfat);
+    ti990_ds10_deinit(&ds10);
     printf("ALL TMS99000 + TI-990/10A (MMU / DS10 / RTC) SELF-TESTS PASSED!\n");
     return 0;
 }
@@ -251,6 +253,7 @@ int main(int argc, char **argv) {
         tms99000_uart_attach(&cpu, &uart);
         tms99000_mon_load_demo(&cpu);
         tms99000_mon_run(&cpu);
+        ti990_ds10_deinit(&ds10);
         return 0;
     }
     return run_self_tests();
