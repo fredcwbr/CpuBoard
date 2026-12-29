@@ -19,15 +19,11 @@ import uuid
 
 SCHEMA = 'ti990.usbmirror.v1'
 RX, TX = 'rp2040_to_host', 'host_to_rp2040'
+from ti990_mux_protocol import Decoder, encode_packet
 
 
 def stamp():
     return dict(timestamp_utc=datetime.now(timezone.utc).isoformat(timespec='microseconds').replace('+00:00', 'Z'), monotonic_ns=time.monotonic_ns())
-
-
-def encode_packet(channel, data, scheduled_channel):
-    prefix = b'' if channel == scheduled_channel else bytes((29, 48 + channel))
-    return prefix + data.replace(b'\x1d', b'\x1d\x1d')
 
 
 class PendingUSB:
@@ -41,6 +37,7 @@ class PendingUSB:
         self.scheduled_channel = -1
         self.accepted_channel = None
         self.accepted_escape = False
+        self.accepted_decoder = Decoder()
 
     def can_read(self):
         # Worst case: a 512-byte read, doubled escapes, and a channel prefix.
@@ -72,13 +69,11 @@ class PendingUSB:
         # Observer sees only accepted bytes, exactly once, before any later write.
         if observer is not None:
             observer(TX, accepted)
-        for b in accepted:
-            if self.accepted_escape:
-                self.accepted_escape = False
-                if 48 <= b <= 57:
-                    self.accepted_channel = b - 48
-            elif b == 29:
-                self.accepted_escape = True
+        self.accepted_decoder.feed(accepted)
+        # Preserve None before the first complete accepted selector.
+        if self.accepted_channel is not None or not self.accepted_decoder.escape:
+            self.accepted_channel = self.accepted_decoder.channel
+        self.accepted_escape = self.accepted_decoder.escape
         self.size -= n
         if n == len(part):
             self.parts.popleft()

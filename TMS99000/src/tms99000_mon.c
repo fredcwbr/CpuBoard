@@ -102,25 +102,49 @@ static void print_help(void) {
     printf("  boot [u|rom]   Boot DS10 unit u (def 0) or TI-990/10 Boot ROM @ F800\r\n");
     printf("  demo           Load & run built-in CRU UART demo\r\n");
     printf("  reset          Hardware reset (load WP/PC from 0000/0002)\r\n");
+    printf("  mem            Stack/heap quantities and mux48 backpressure counters\r\n");
     printf("  q              Quit monitor\r\n");
+}
+
+static void select_panel_output(void) {
+    if (mon_mux && mon_mux->tx_active_ch != 0u) {
+        putchar(TI990_MUX_ESC);
+        putchar('0');
+        mon_mux->tx_active_ch = 0u;
+    }
 }
 
 static bool read_line(char *buf, size_t maxlen) {
     size_t pos = 0;
     bool in_mux_esc = false;
+    uint32_t epoch = mon_mux ? mon_mux->link_epoch : 0u;
     for (;;) {
-        int c = getchar();
+        int c;
+        if (mon_mux) {
+            ti990_mux_poll_rx(mon_mux);
+            if (epoch != mon_mux->link_epoch) {
+                epoch = mon_mux->link_epoch;
+                pos = 0; /* Never complete a command from a previous USB session. */
+            }
+            c = ti990_mux_receive(mon_mux, 0u);
+            if (c < 0) continue;
+            select_panel_output();
+        } else {
+            c = getchar();
+        }
         if (c == EOF) {
             if (pos == 0) return false;
             buf[pos] = '\0';
             return true;
         }
-        if (in_mux_esc) {
-            in_mux_esc = false;
-            if (c != TI990_MUX_ESC) continue; /* Consume mux channel selector byte ('0'..'3') */
-        } else if (c == TI990_MUX_ESC) {
-            in_mux_esc = true;
-            continue;
+        if (!mon_mux) {
+            if (in_mux_esc) {
+                in_mux_esc = false;
+                if (c != TI990_MUX_ESC) continue; /* Legacy unmapped stdin fallback. */
+            } else if (c == TI990_MUX_ESC) {
+                in_mux_esc = true;
+                continue;
+            }
         }
         if (c == '\r' || c == '\n') {
             printf("\r\n");
@@ -264,6 +288,7 @@ static void run_until_stop(tms99000_cpu_t *cpu) {
 
 void tms99000_mon_run(tms99000_cpu_t *cpu) {
     char line[128];
+    select_panel_output();
     printf("\r\n=== TI TMS99000 (TMS99105A) SoftCPU Monitor ===\r\n");
     printf("Type 'h' for help, 'demo' to run built-in CRU UART test.\r\n");
 
@@ -289,6 +314,17 @@ void tms99000_mon_run(tms99000_cpu_t *cpu) {
 #else
             printf("  MEM : host build (RP2040 stack/heap HWM probe active on PICO_ON_DEVICE)\r\n");
 #endif
+            if (mon_mux) {
+                printf("  MUX : %u endpoints, invalid selectors=%lu, link epoch=%lu\r\n",
+                       (unsigned)TI990_MUX_CHANNELS,
+                       (unsigned long)mon_mux->invalid_selectors,
+                       (unsigned long)mon_mux->link_epoch);
+                for (unsigned ep = 0u; ep < TI990_MUX_CHANNELS; ep++) {
+                    if (mon_mux->ch[ep].rx_stalls)
+                        printf("  RX%u: backpressure=%lu (held byte, no FIFO drop)\r\n", ep,
+                               (unsigned long)mon_mux->ch[ep].rx_stalls);
+                }
+            }
         } else if (strcmp(cmd, "sd") == 0) {
             unsigned mhz = 0u;
             if (sscanf(line, "%*s %u", &mhz) == 1 && mhz >= 1u) {

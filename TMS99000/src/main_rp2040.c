@@ -43,8 +43,19 @@ static void pico_tx(void *ctx, uint8_t ch) {
     putchar_raw((int)ch);
 }
 
+static void pico_link_poll(void *ctx) {
+    (void)ctx;
+    static bool was_connected = true;
+    bool connected = stdio_usb_connected();
+    if (connected != was_connected) {
+        ti990_mux_transport_reset(&mux); /* Never replay an old link's partial frame. */
+        was_connected = connected;
+    }
+}
+
 static int pico_rx(void *ctx) {
     (void)ctx;
+    if (!stdio_usb_connected()) return -1;
     int c = getchar_timeout_us(0);
     return (c == PICO_ERROR_TIMEOUT) ? -1 : c;
 }
@@ -189,8 +200,9 @@ int main(void) {
         panic("Overlapping TILINE controller address");
     }
 
-    /* Attach 4-Channel CRU UART Mux + TI-990/10 CRU Mapper (0x1FA0) */
+    /* Attach mux48 transport; retain the ten-endpoint guest map (no W3 expansion). */
     ti990_mux_init(&mux, pico_tx, pico_rx, NULL);
+    mux.link_poll = pico_link_poll; /* Observe disconnect even under RX backpressure. */
     ti990_mux_set_mmu(&mux, &mmu);
     ti990_mux_attach(&cpu, &mux);
 

@@ -75,7 +75,7 @@ void ti990_memstat_sample(ti990_memstat_t *out) {
 void ti990_memstat_print(void) {
     ti990_memstat_t st;
     ti990_memstat_sample(&st);
-    printf("  MEM : Stack cur=%lu / HWM=%lu / %lu B (SCRATCH_Y) | Heap used=%lu / HWM=%lu / avail=%lu B\r\n",
+    printf("  MEM : Stack cur=%lu / HWM=%lu / %lu B (SCRATCH_Y) | Heap live=%lu / arena=%lu / ceiling=%lu B (not heap live-HWM)\r\n",
            (unsigned long)st.stack_cur_bytes,
            (unsigned long)st.stack_hwm_bytes,
            (unsigned long)st.stack_total_bytes,

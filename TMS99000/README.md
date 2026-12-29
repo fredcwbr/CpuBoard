@@ -1,3 +1,9 @@
+## December 28 — W2 mux48 software complete; ARM/hardware gate open
+
+[W2-MUX48.md](W2-MUX48.md) is the current implementation and validation record. The accepted W1 follow-up is integrated with an exact matching source tree. Both mux ends now support endpoints **0..47** (`GS _` selects47), while the CLI defaults to ten legacy PTYs. Spare endpoints are raw/unbound capacity, not new guest UARTs. Invalid selectors quarantine payload; only endpoint0 supplies monitor commands. Exclusive ownership, bounded queues, partial-write handling and reconnect boundaries are tested; finite shared-stream backpressure/isolation limits are explicit.
+
+Independent cloud checks: **626859 C checks,5 actual-monitor assertions,21 Python/C/real-PTY tests**, plus retained W1/USB/inspector/sim911/LP/dual-controller regressions, pass normally and in the documented scoped sanitizer matrix. The known full-native CPU UBSan finding remains separate; retained vendor compiler warnings are disclosed. **No W2 ARM build, physical CDC/HWM acceptance, W3 REGEN, deployment, flashing or push occurred.** Heap diagnostics now distinguish live/arena/ceiling instead of presenting arena as peak live heap. W1 acceptance/waiver is historical, not a W2 hardware pass. Direction: Frederico Carlos Wilhelms; Academia Co-scientist / Academia.edu, GPT-6.1 Sol, remote Linux. Dated entries below retain their historical stage boundaries.
+
 ## December 28 — W1 local milestone accepted (`w1-accepted-milestone-20261228`, ready for W2)
 
 Local W1 completion on `b_cosci_w1_local` (commits `d357a39` → `574b899` → `de4f618` + this milestone docs commit) extends the cloud host SIM48 baseline with:

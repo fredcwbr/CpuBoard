@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 TI-990 / TMS99000 VT102 PTY Multiplexer & Demultiplexer
-Exposes 1..10 Linux PTYs (default /tmp/ti990_tty0 .. /tmp/ti990_tty9) multiplexed over
+Exposes 1..48 Linux PTYs (default 10, /tmp/ti990_tty0 .. /tmp/ti990_tty9) multiplexed over
 a single RP2040 USB serial port (/dev/ttyACM0) using the 0x1D escape protocol.
 
 Usage:
@@ -136,7 +136,7 @@ class TI911FrameBuffer:
             return ["".join(r) for r in self.cells], self.row, self.col
 
 
-def start_fb_gui(fbs: dict, masters: list, mirror=None) -> None:
+def start_fb_gui(fbs: dict, masters: list, mirror=None, redraw_request=None) -> None:
     """Optional Tk GUI panel showing live 80x24 virtual TI-911 framebuffers."""
     def _run():
         try:
@@ -181,11 +181,8 @@ def start_fb_gui(fbs: dict, masters: list, mirror=None) -> None:
 
         def _force_redraw():
             ch = sel_ch.get()
-            if ch in fbs:
-                try:
-                    os.write(masters[ch], fbs[ch].diff_vt102(force_full=True))
-                except OSError:
-                    pass
+            if ch in fbs and redraw_request is not None:
+                redraw_request(ch)  # Request only; mux owner serializes PTY writes.
 
         tk.Button(top, text="Redraw PTY", command=_force_redraw, bg="#222222", fg="#EEEEEE").pack(side="right")
 
@@ -340,7 +337,10 @@ def set_raw(fd: int) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="TI-990 / TMS99000 VT102 PTY Mux/Demux")
     ap.add_argument("--port", default="/dev/ttyACM0", help="RP2040 serial port")
-    ap.add_argument("--channels", type=int, default=10, choices=range(1, 11), help="Number of PTYs (1..10)")
+    ap.add_argument("--channels", type=int, default=10, choices=range(1, 49), help="Number of PTYs (1..48; default10 preserves legacy provisioning)")
+    ap.add_argument("--rx-buffer-bytes", type=int, default=65536, help="Bound queued USB-to-PTY bytes per endpoint")
+    ap.add_argument("--list-endpoints", action="store_true", help="Print planned endpoint bindings without opening USB or PTYs")
+    ap.add_argument("--ti911-channels", type=int, nargs='+', default=[1, 2, 3, 4], help="Explicit translated endpoint set; LP01/9 always raw")
     ap.add_argument("--prefix", default="/tmp/ti990_tty", help="Symlink prefix")
     ap.add_argument("--ti911", action="store_true", help="Enable VT102 <-> TI-911 VDT translation & virtual framebuffers")
     ap.add_argument("--gui", action="store_true", help="Open live Tk Virtual Framebuffer debug panel")
@@ -354,159 +354,13 @@ def main() -> None:
     if args.tx_buffer_bytes < 1026 or args.mirror_queue_bytes < 1 or args.mirror_queue_records < 1:
         ap.error("TX buffer must be >=1026 bytes; mirror queue limits must be positive")
 
-    ser_fd = os.open(args.port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
-    set_raw(ser_fd)
-
-    masters = []
-    slaves = []
-    links = []
-    for ch in range(args.channels):
-        m_fd, s_fd = pty.openpty()
-        set_raw(m_fd)
-        os.set_blocking(m_fd, False)
-        sname = os.ttyname(s_fd)
-        link = f"{args.prefix}{ch}"
-        if os.path.lexists(link):
-            os.unlink(link)
-        os.symlink(sname, link)
-        masters.append(m_fd)
-        slaves.append(s_fd)
-        links.append(link)
-        print(f"Channel {ch} (CRU 0x{0x80 + ch*0x40:04X}): {link} -> {sname}")
-
-    pending_usb = PendingUSB(args.tx_buffer_bytes)
-    mirror = USBMirror(args.mirror_dir,
-        dict(port=args.port, channels=args.channels, translation_mode="ti911" if args.ti911 else "off",
-             software_revision=args.mirror_revision, recorder_revision="ti990-usbmirror-v1",
-             tx_observation="accepted by host OS/driver; not firmware ACK", synthetic=False),
-        max_bytes=args.mirror_queue_bytes, max_records=args.mirror_queue_records) if args.mirror else None
-    fbs = {ch: TI911FrameBuffer(24, 80) for ch in range(1, args.channels)}
-    if args.gui:
-        start_fb_gui(fbs, masters, mirror)
-
-    print(f"Multiplexing {args.channels} VT102 PTYs over {args.port} "
-          f"(TI-911 translation: {'ON' if args.ti911 else 'OFF'}, "
-          f"VFB: {len(fbs)}x 80x24). Press Ctrl-C to stop.")
-
-    running = True
-
-    def stop_handler(_sig, _frm):
-        nonlocal running
-        running = False
-
-    signal.signal(signal.SIGINT, stop_handler)
-    signal.signal(signal.SIGTERM, stop_handler)
-
-    rx_ch = 0
-    rx_esc = False
-    # Scheduled channel lives in pending_usb; accepted wire state is separate.
-    def decoder_state():
-        return dict(rx_ch=rx_ch, rx_esc=rx_esc,
-                    tx_ch=pending_usb.accepted_channel, tx_esc=pending_usb.accepted_escape,
-                    tx_scheduled_ch=pending_usb.scheduled_channel, unsent_tx_bytes=pending_usb.size)
-
-    rotate_requested = False
-    def request_signal_rotation(_sig, _frm):
-        # A Python signal may interrupt this thread while it holds a recorder
-        # lock. Only assign a flag here; never acquire a queue/recorder lock.
-        nonlocal rotate_requested
-        rotate_requested = True
-    if mirror is not None and hasattr(signal, "SIGUSR1"):
-        signal.signal(signal.SIGUSR1, request_signal_rotation)
-    try:
-        while running:
-            if mirror is not None:
-                if rotate_requested:
-                    rotate_requested = False
-                    mirror.request_rotate()
-                mirror.poll_controls(decoder_state())
-            # Pause PTY reads before the bounded USB queue can overflow. USB RX
-            # remains serviced while disk recording/rotation happens elsewhere.
-            readers = [ser_fd] + (masters if pending_usb.can_read() else [])
-            writers = [ser_fd] if pending_usb.size else []
-            rlist, wlist, _ = select.select(readers, writers, [], 0.2)
-            for fd in rlist:
-                if fd == ser_fd:
-                    chunks = []
-                    total_len = 0
-                    while total_len < 4096:
-                        try:
-                            chunk = os.read(ser_fd, 4096 - total_len)
-                        except BlockingIOError:
-                            break
-                        if not chunk:
-                            break
-                        if mirror is not None:
-                            mirror.record(RX, chunk)  # Before parsing, filtering or translation.
-                        chunks.append(chunk)
-                        total_len += len(chunk)
-                        # Brief 2ms check to coalesce multi-packet USB bursts without adding lag
-                        if not select.select([ser_fd], [], [], 0.002)[0]:
-                            break
-                    data = b"".join(chunks)
-                    if not data:
-                        continue
-                    out = bytearray()
-                    for b in data:
-                        if rx_esc:
-                            rx_esc = False
-                            if b == MUX_ESC:
-                                out.append(MUX_ESC)
-                            elif ord("0") <= b < ord("0") + args.channels:
-                                if out:
-                                    raw_out = bytes(out)
-                                    _log_rx(rx_ch, raw_out)
-                                    payload = prepare_rx_payload(rx_ch, raw_out, fbs,
-                                                                 ti911=args.ti911, inspect=args.gui)
-                                    if payload:
-                                        os.write(masters[rx_ch], payload)
-                                    out.clear()
-                                rx_ch = b - ord("0")
-                        elif b == MUX_ESC:
-                            rx_esc = True
-                        else:
-                            out.append(b)
-                    if out:
-                        raw_out = bytes(out)
-                        _log_rx(rx_ch, raw_out)
-                        payload = prepare_rx_payload(rx_ch, raw_out, fbs,
-                                                     ti911=args.ti911, inspect=args.gui)
-                        if payload:
-                            os.write(masters[rx_ch], payload)
-                else:
-                    if not pending_usb.can_read():
-                        continue  # Another ready PTY may have filled the queue.
-                    ch = masters.index(fd)
-                    try:
-                        raw = os.read(fd, 512)
-                    except BlockingIOError:
-                        continue
-                    if not raw:
-                        continue
-                    data = translate_vt102_to_ti911(raw) if args.ti911 else raw
-                    print(f"{_ts()} T{ch}>>> {_fmt_bytes(raw)} => {_fmt_bytes(data)}", flush=True)
-                    pending_usb.enqueue(ch, data)
-            if ser_fd in wlist:
-                pending_usb.write_ready(ser_fd, mirror.record if mirror is not None else None)
-    finally:
-        if mirror is not None:
-            mirror.poll_controls(decoder_state())
-            reason = "normal exit"
-            if sys.exc_info()[0] is not None:
-                reason = "mux exception: " + sys.exc_info()[0].__name__
-            elif pending_usb.size:
-                reason = f"mux exit with {pending_usb.size} unaccepted queued USB bytes (not recorded as transmitted)"
-            mirror.close(decoder_state(), reason=reason)
-            print(f"[USB MIRROR] final status: {mirror.status()}", flush=True)
-        elif pending_usb.size:
-            print(f"[USB TX] exit with {pending_usb.size} unsent bytes; not claimed transmitted", file=sys.stderr, flush=True)
-        for link in links:
-            if os.path.lexists(link):
-                os.unlink(link)
-        for fd in masters + slaves:
-            os.close(fd)
-        os.close(ser_fd)
-        print("\nStopped and cleaned up PTY symlinks.")
+    if args.rx_buffer_bytes < 4096:
+        ap.error("RX buffer must be >=4096 bytes per endpoint")
+    # Default translation is only for actually provisioned legacy TI911s.
+    if args.ti911_channels == [1, 2, 3, 4]:
+        args.ti911_channels = list(range(1, min(5, args.channels)))
+    from ti990_mux_session import run_session
+    run_session(args)
 
 
 if __name__ == "__main__":

@@ -8,10 +8,12 @@
 #include "ti990_mmu.h"
 
 /*
- * 4-Channel CRU UART Multiplexer/Demultiplexer over a Single Serial Stream
+ * W2: 48 logical transport endpoints over one serial stream (not 48 UARTs).
  *
  * Framing protocol (byte-transparent, zero overhead for bursts):
- *   0x1D, ('0' + ch) : Switch active channel to ch (0..3)
+ *   0x1D, (0x30 + ch): Select endpoint 0..47; 47 is 0x5F ('_').
+ *                     Legacy selectors 0..9 are unchanged.
+ *   Invalid selector: quarantine payload until a valid selector (no misrouting).
  *   0x1D, 0x1D       : Literal 0x1D byte on active channel
  *   Any other byte   : Raw data on active channel
  *
@@ -22,7 +24,8 @@
  *   Ch 3: bit_base 0x00A0 (R12 = 0x0140) - VT102 Terminal 3
  */
 
-#define TI990_MUX_CHANNELS     10u      /* Ch 0=Panel, Ch 1..4=ST01..ST04 (911), Ch 5..8=ST05..ST08 (EIA), Ch 9=LP01 */
+#define TI990_MUX_CHANNELS     48u      /* Transport capacity; endpoint IDs 0..47 */
+#define TI990_MUX_LEGACY_CHANNELS 10u   /* Existing guest decode only; no new CRU windows */
 #define TI990_V911_COUNT       4u       /* Active TI-911 VDTs (ST01..ST04 on Ch 1..4, CRU 0x0100..0x0160) */
 #define TI990_LP_MAX_COUNT     6u       /* Typed per-LP state pool (LP01..LP06, W1 target groundwork) */
 #define TI990_V911_COLS        80u
@@ -39,6 +42,7 @@
 
 typedef void (*ti990_mux_raw_tx_fn)(void *ctx, uint8_t byte);
 typedef int  (*ti990_mux_raw_rx_fn)(void *ctx); /* Returns 0..255 or -1 */
+typedef void (*ti990_mux_link_poll_fn)(void *ctx); /* Must not consume raw bytes */
 
 typedef struct ti990_mux_chan {
     tms99000_uart_t uart;
@@ -46,6 +50,7 @@ typedef struct ti990_mux_chan {
     uint8_t         rx_head;
     uint8_t         rx_tail;
     uint8_t         ch_id;
+    uint32_t        rx_stalls; /* FIFO backpressure events; held byte is not dropped */
     struct ti990_mux *parent;
 } ti990_mux_chan_t;
 
@@ -88,8 +93,14 @@ typedef struct ti990_mux {
     uint8_t             tx_active_ch;
     uint8_t             rx_active_ch;
     bool                rx_in_esc;
+    uint32_t            invalid_selectors;
+    uint32_t            link_epoch; /* Distinguishes partial command lines across reconnects */
+    bool                rx_stalled;
+    uint8_t             held_rx_byte;
+    uint8_t             held_rx_ch;
     ti990_mux_raw_tx_fn raw_tx;
     ti990_mux_raw_rx_fn raw_rx;
+    ti990_mux_link_poll_fn link_poll; /* Runs even while a full FIFO blocks raw RX */
     void               *raw_ctx;
 } ti990_mux_t;
 
@@ -106,6 +117,11 @@ void    ti990_mux_refresh_lp_irq(ti990_mux_t *mux, uint8_t irq_level);
 void    ti990_mux_set_mmu(ti990_mux_t *mux, ti990_mmu_t *mmu);
 void    ti990_mux_attach(tms99000_cpu_t *cpu, ti990_mux_t *mux);
 void    ti990_mux_poll_rx(ti990_mux_t *mux);
+/* One consumer per endpoint. Extra endpoints have no implicit guest device. */
+bool    ti990_mux_send(ti990_mux_t *mux, uint8_t endpoint, uint8_t byte);
+int     ti990_mux_receive(ti990_mux_t *mux, uint8_t endpoint);
+/* Link boundary only: discard unconsumed RX, force next TX selector; no guest reset. */
+void    ti990_mux_transport_reset(ti990_mux_t *mux);
 uint8_t ti990_mux_cru_read(void *ctx, uint16_t bit_addr);
 void    ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val);
 
