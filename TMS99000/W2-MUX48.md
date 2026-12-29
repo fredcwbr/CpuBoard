@@ -211,3 +211,55 @@ Do not flash or launch live peers merely because a build passed.
 invented, no SYS300D generation/boot occurred, no six live lprip chains were
 claimed, and cumulative SYS300/Y2K/LP/COBOL/BASIC and original media remain
 untouched. No W04/pristine/Mega/core1/ASR/tape expansion is implied.
+
+## Local W2 acceptance update (December 29, 2026 — `w2-accepted-milestone-20261229`)
+
+The cloud software-complete status above has been imported, verified locally,
+built for the ARM target, validated in the local RP2040 emulator, and accepted
+by operator Frederico Carlos Wilhelms on branch `b_cosci_w1_local` (import
+commit `057c36da`, verified `HEAD:TMS99000` tree
+`1b6fffbbf3e5c0a3b216947dd76f75fae16fb9f2`):
+
+- **Offline host & retained regression matrices (Debian Linux x86-64, GCC 14.2.0,
+  Python 3.13.5):** All 7 handover suites exited `0` with `0` failures and `0`
+  compiler warnings: W2 normal and ASan/UBSan (`626,859` C checks, `5` monitor
+  assertions, `21` Python/C/PTY tests, retained `153` W1 target / `16` sim911 /
+  `24` USB / `6` inspector, normal native Make self-tests), `--channels 48
+  --list-endpoints` (`actual_resources_opened: false`), `run_dual_tiline.py`
+  normal and `--sanitize --controllers-only` (`13,081` native / `12,598` ref /
+  `57,371` CRU / `10,000` IRQ rounds, `0` lost), and `run_multi_lp_attach.py`
+  normal and `--sanitize` with `LPDSR-linked.bin` (`544`/`2,141` attach,
+  `103`/`103` monitor, `57,371` CRU, `5`/`11,363` LP visibility, `970`/`2,889`
+  LPDSR, `22` IRQ deliveries). Pre-existing `src/tms99000.c:532` full-native
+  UBSan negative shift remains documented separately.
+- **Fresh local ARM build (`vcc-gnd_yd-rp2040_16m`, Pico SDK `2.3.1`, ARM GCC
+  `12.2.1`, out-of-tree Ninja build, `0` warnings):**
+  - Static main SRAM: **`193,244 / 262,144` B (`73.72%`)** (`+3,856` B vs. W1
+    `189,388` B; actual ARM `sizeof(mux)` = `13,152` B vs. host `14,136` B).
+  - Heap address-space ceiling: **`68,900` B** (`66,852` B unassigned above
+    `2,048` B min `.heap`); `SCRATCH_X` `0 / 4,096` B; `SCRATCH_Y` `0` static +
+    `2,048` B `.stack_dummy` (`4,096` B stack window).
+  - Firmware Flash code-window span: **`118,348 / 1,048,576` B (`11.29%`)**
+    below `0x10100000` XIP disk space.
+  - Artifact SHA-256: `.elf` `2aaec48ec523d48acfba17df2faa7841708c68474fbd380a3a11364cca364017`,
+    `.bin` `72a7eaa14d3fb12065cd2024732d76f5ef578288dccbaffe4a8c05236e882200`,
+    `.uf2` `a5fc644aa60b4d08e8270be432875d0a718e46cbb28cc6c4558c05d1f31dc7ad`.
+- **RP2040 emulator validation (`rp2040_sim` + `ti990_mux.py --channels 48
+  --ti911`):** Executed unmodified W2 `.uf2` and `.elf` with sparse 2 GiB exFAT
+  virtual SD (`RAM1M.BIN`, `RAM512K.BIN`, `DS10_0.DSK` copied from
+  `system(2).dsk`). Verified boot banner, `RAM1M.BIN` 960 KB pager RW `PASS`,
+  `14/48` target slots, exFAT mount, 48 PTY links (`0..47`) created and cleaned
+  up cleanly, default `--ti911` restricted to `[1, 2, 3, 4]`, endpoint-0 panel
+  authority (inputs on endpoints 1, 9, 47 ignored by monitor), CRU UART `demo`,
+  `Ctrl-C` break, and actual `PICO_ON_DEVICE` `mem` output: `Stack cur=744 /
+  HWM=1596 / 4096 B (SCRATCH_Y) | Heap live=1044 / arena=3364 / ceiling=68900 B
+  (not heap live-HWM)` and `MUX : 48 endpoints, invalid selectors=0, link
+  epoch=0`.
+- **Operator W2 acceptance & deferred physical hardware disposition:** On
+  December 29, 2026, operator Frederico Carlos Wilhelms formally accepted W2:
+  *"1 - I do accept W2 local compliance report, acknowleging the temporary
+  substitution of a real RP2040 by the sim2040"*. Physical RP2040 flashing and
+  on-hardware USB CDC disconnect/reopen capture remain explicitly deferred until
+  hardware arrives. **Status: `W2_ACCEPTED_READY_FOR_W3`.** Local execution:
+  Google Antigravity (Gemini), Debian Linux x86-64. Backpressure follow-up
+  `**** TODO **** count wait on queue space statistics` remains tracked.

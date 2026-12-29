@@ -2,6 +2,13 @@
 
 Consolidated December 12, 2026. These notes accompany the canonical `README.md`, `CHANGELOG.md`, and one current `COMMIT_MESSAGE.txt`. They are intended for the actual **`TMS99000/` directory**. No workstation Git operation, runtime-source merge, or deployment is performed by supplying them.
 
+## December 29 addition — W2 local completion, ARM budget, `rp2040_sim` validation, and operator acceptance
+
+- **Import & exact continuity:** Applied `TMS99000-W2-FROM-ACCEPTED-W1.patch` once onto `b_cosci_w1_local` (`c160bbc`, `HEAD:TMS99000` = `5264656e...`) as local commit `057c36da`, verified exact W2 `HEAD:TMS99000` tree `1b6fffbbf3e5c0a3b216947dd76f75fae16fb9f2`.
+- **Offline regression & ARM target budget:** All 7 W2 and retained suites (normal + ASan/UBSan) passed with `0` failures and `0` warnings. Fresh out-of-tree ARM build (`vcc-gnd_yd-rp2040_16m`, Pico SDK `2.3.1`, ARM GCC `12.2.1`, `0` warnings): static main SRAM **`193,244 / 262,144` B (`73.72%`)** (ARM `sizeof(mux)` = `13,152` B), heap ceiling **`68,900` B** (`66,852` B unassigned above `2,048` B min `.heap`), Flash span **`118,348 / 1,048,576` B (`11.29%`)**, UF2 `a5fc644a...`.
+- **Emulator validation (`rp2040_sim`):** Verified unmodified W2 `.uf2`/`.elf` with `ti990_mux.py --channels 48 --ti911` and 2 GiB sparse exFAT SD image (`RAM1M.BIN`, `RAM512K.BIN`, `DS10_0.DSK` from `system(2).dsk`): `RAM1M.BIN` 960 KB pager RW `PASS`, 48-PTY provisioning & cleanup, endpoint-0 panel authority, CRU UART `demo`, `Ctrl-C` break, and actual `PICO_ON_DEVICE` `mem` (`Stack cur=744 / HWM=1596 / 4096 B`, `Heap live=1044 / arena=3364 / ceiling=68900 B`, `MUX : 48 endpoints`). Recorded pre-existing DS300 `boot rom` `DS10_CMD_READ_UNFMT` (`0x0100`) boundary in unchanged `src/ti990_ds10.c:183` without modifying W2 source.
+- **Operator acceptance:** Frederico Carlos Wilhelms formally accepted W2 (*"1 - I do accept W2 local compliance report, acknowleging the temporary substitution of a real RP2040 by the sim2040"*), deferring physical hardware flashing/CDC capture until hardware arrives. Status advances to **`W2_ACCEPTED_READY_FOR_W3`**. Local execution: Google Antigravity (Gemini), Debian Linux x86-64.
+
 ## December 28 addition — W2 mux48 cloud closeout
 
 The accepted W1 local follow-up is imported as cloud commits `0da194b`, `95d97c5`, `65a6b66`; its exact TMS subtree matches local `c160bbc` (`5264656ef48e80b1fd0a964fb2a833e7ab205c89`). No checkout duplication, branch switch or history rewrite occurred. [W2-MUX48.md](W2-MUX48.md) records the incremental implementation, complete selector/identity map, reproducible checks, finite budgets and remaining target gates.

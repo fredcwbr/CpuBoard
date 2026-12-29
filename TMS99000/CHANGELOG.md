@@ -2,6 +2,12 @@
 
 This file replaces the competing current-context changelogs for the USB recorder, inspector follow-up, and VDT batch. It records development stages, **not verified local Git commit order or commit IDs**. Earlier “pending” states below belong to their dates/stages; current operating and cleanup boundaries appear first.
 
+## 2026-12-29 — W2 accepted milestone documentation (`w2-accepted-milestone-20261229`)
+
+- **Operator W2 gate decision (verbatim):** Frederico Carlos Wilhelms formally accepted the W2 local compliance report: *"1 - I do accept W2 local compliance report, acknowleging the temporary substitution of a real RP2040 by the sim2040"*. Physical RP2040 flashing and real hardware USB CDC-edge testing remain explicitly deferred until physical hardware arrives.
+- **Local verification & ARM budget recorded:** All 7 W2 and retained offline regression matrices (normal and ASan/UBSan) passed locally (`0` failures, `0` warnings). Fresh out-of-tree ARM build (`vcc-gnd_yd-rp2040_16m`, Pico SDK `2.3.1`, ARM GCC `12.2.1`, `0` warnings; UF2 `a5fc644a...`): static main SRAM **`193,244 / 262,144` B (`73.72%`)** (`+3,856` B over W1; ARM `sizeof(mux)` = `13,152` B), heap ceiling **`68,900` B** (`66,852` B unassigned above `2,048` B min `.heap`), Flash span **`118,348 / 1,048,576` B (`11.29%`)**. End-to-end `rp2040_sim` + `ti990_mux.py --channels 48 --ti911` validation verified boot, exFAT/pager RW `PASS`, 48-PTY provisioning/cleanup, endpoint-0 panel authority, CRU UART `demo`, `Ctrl-C` break, and actual `PICO_ON_DEVICE` `mem` (`Stack cur=744 / HWM=1596 / 4096 B`, `Heap live=1044 / arena=3364 / ceiling=68900 B`, `MUX : 48 endpoints`).
+- **Status:** **`W2_ACCEPTED_READY_FOR_W3`** — W3 (`SYS300D` six-LP shared-IRQ14 primitives & REGEN dry-run) authorized next; no physical flashing, push, or W3 edits included in this milestone commit. Direction: Frederico Carlos Wilhelms; local execution: Google Antigravity (Gemini), Debian Linux x86-64.
+
 ## 2026-12-28 — W2 mux48 software and cloud validation complete; target gate open
 
 - Integrated the three accepted W1 local patches without rewriting maintained history; final W1 TMS tree matches local `c160bbc` exactly. Extended C/Python codecs and CLI provisioning to48 endpoints (0..47), preserving all ten old selectors and default10 provisioning. Highest selector=`1D 5F`; invalid selectors quarantine rather than misroute payload. Spare endpoints are raw/unbound; no new guest UART windows.
