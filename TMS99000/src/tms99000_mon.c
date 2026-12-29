@@ -315,14 +315,26 @@ void tms99000_mon_run(tms99000_cpu_t *cpu) {
             printf("  MEM : host build (RP2040 stack/heap HWM probe active on PICO_ON_DEVICE)\r\n");
 #endif
             if (mon_mux) {
+                ti990_mux_queue_stats_t qs;
+                ti990_mux_snapshot_queue_stats(mon_mux, &qs);
                 printf("  MUX : %u endpoints, invalid selectors=%lu, link epoch=%lu\r\n",
                        (unsigned)TI990_MUX_CHANNELS,
                        (unsigned long)mon_mux->invalid_selectors,
                        (unsigned long)mon_mux->link_epoch);
+                printf("  RXQ : shared-HOL episodes=%lu, wait_polls=%lu, stalled_now=%u%s",
+                       (unsigned long)qs.hol_wait_episodes,
+                       (unsigned long)qs.hol_wait_polls,
+                       qs.rx_stalled_now ? 1u : 0u,
+                       qs.rx_stalled_now ? "" : "\r\n");
+                if (qs.rx_stalled_now) {
+                    printf(" (held_ep=%u)\r\n", (unsigned)qs.held_rx_ch);
+                }
                 for (unsigned ep = 0u; ep < TI990_MUX_CHANNELS; ep++) {
-                    if (mon_mux->ch[ep].rx_stalls)
-                        printf("  RX%u: backpressure=%lu (held byte, no FIFO drop)\r\n", ep,
-                               (unsigned long)mon_mux->ch[ep].rx_stalls);
+                    if (qs.ep_wait_episodes[ep] || qs.ep_wait_polls[ep])
+                        printf("  RX%u: wait_episodes=%lu wait_polls=%lu (held byte, no FIFO drop)\r\n",
+                               ep,
+                               (unsigned long)qs.ep_wait_episodes[ep],
+                               (unsigned long)qs.ep_wait_polls[ep]);
                 }
             }
         } else if (strcmp(cmd, "sd") == 0) {

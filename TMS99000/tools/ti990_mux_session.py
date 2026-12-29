@@ -56,7 +56,9 @@ def run_session(args):
                     quarantined_bytes=decoder.quarantined_bytes,
                     tx_ch=pending.accepted_channel, tx_esc=pending.accepted_escape,
                     tx_scheduled_ch=pending.scheduled_channel, unsent_tx_bytes=pending.size,
-                    unsent_pty_bytes=[len(b) for b in outputs.parts])
+                    unsent_pty_bytes=[len(b) for b in outputs.parts],
+                    tx_queue_stats=pending.snapshot_stats(),
+                    pty_queue_stats=outputs.snapshot_stats())
     try:
         # Refuse ownership conflicts; undo only our links if serial setup fails.
         owned = PTYSet(args.prefix, args.channels)
@@ -97,7 +99,7 @@ def run_session(args):
                     mirror.request_rotate()
                 mirror.poll_controls(state())
             ordered = owned.masters[first:] + owned.masters[:first]
-            readers = [ser_fd] + (ordered if pending.can_read() else [])
+            readers = [ser_fd] + (ordered if pending.observe_read_gate() else [])
             writers = ([ser_fd] if pending.size else []) + [
                 fd for ch, fd in enumerate(owned.masters) if outputs.parts[ch]]
             try:

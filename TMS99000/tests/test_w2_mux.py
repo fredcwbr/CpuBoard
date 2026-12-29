@@ -329,5 +329,82 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(old,replacement)
             proc.wait(timeout=5);self.assertNotEqual(proc.returncode,0)
 
+    def test_queue_wait_stats_pty_output_and_pending_usb(self):
+        # 1. PTYOutput: no-wait, sustained-full single episode across retries, drain/retry 2nd episode,
+        # independent queues, overflow error count, snapshot/reset, and u32 saturation.
+        q = PTYOutput(48, 4096)
+        self.assertEqual(q.snapshot_stats()['total_wait_episodes'], 0)
+        q.enqueue(9, b'hello')
+        q.enqueue(10, b'world')
+        self.assertEqual(q.write_ready(10, -1, lambda fd, b: len(b)), 5)
+        self.assertEqual(q.wait_episodes[10], 0)
+        self.assertEqual(q.wait_attempts[10], 0)
+
+        def blk(fd, b): raise BlockingIOError(errno.EAGAIN, 'full')
+        def intr(fd, b): raise InterruptedError()
+        # 4 consecutive blocked writes on ep 9 -> 1 episode, 4 attempts
+        self.assertEqual(q.write_ready(9, -1, blk), 0)
+        self.assertEqual(q.write_ready(9, -1, blk), 0)
+        self.assertEqual(q.write_ready(9, -1, intr), 0)
+        self.assertEqual(q.write_ready(9, -1, lambda fd, b: 0), 0)
+        st = q.snapshot_stats()
+        self.assertEqual(st['per_endpoint'][9]['wait_episodes'], 1)
+        self.assertEqual(st['per_endpoint'][9]['wait_attempts'], 4)
+        self.assertTrue(st['per_endpoint'][9]['blocked_now'])
+        # Partial progress clears episode; next block starts episode #2
+        self.assertEqual(q.write_ready(9, -1, lambda fd, b: 2), 2)
+        self.assertEqual(q.write_ready(9, -1, blk), 0)
+        self.assertEqual(q.wait_episodes[9], 2)
+        self.assertEqual(q.wait_attempts[9], 5)
+        # Overflow error recorded without mutating queued tail
+        with self.assertRaises(BufferError):
+            q.enqueue(9, b'x' * 4096)
+        self.assertEqual(q.overflow_errors[9], 1)
+        # Snapshot with reset zeroes counters
+        snap_before_reset = q.snapshot_stats(reset=True)
+        self.assertEqual(snap_before_reset['total_wait_episodes'], 2)
+        self.assertEqual(q.snapshot_stats()['total_wait_episodes'], 0)
+        # u32 saturation policy
+        q.wait_episodes[9] = 0xFFFFFFFF
+        q.wait_attempts[9] = 0xFFFFFFFF
+        q._blocked[9] = False
+        self.assertEqual(q.write_ready(9, -1, blk), 0)
+        self.assertEqual(q.wait_episodes[9], 0xFFFFFFFF)
+        self.assertEqual(q.wait_attempts[9], 0xFFFFFFFF)
+
+        # 2. PendingUSB: no-wait, sustained backpressure gate (1 episode across polls),
+        # drain -> 2nd episode, write_ready blocked episodes, reset, u32 saturation.
+        p = PendingUSB(1026)
+        self.assertTrue(p.observe_read_gate())
+        self.assertEqual(p.snapshot_stats()['backpressure_episodes'], 0)
+        p.enqueue(0, b'A' * 100)  # remaining < 1026 -> backpressure active
+        for _ in range(4):
+            self.assertFalse(p.observe_read_gate())
+        ps = p.snapshot_stats()
+        self.assertEqual(ps['backpressure_episodes'], 1)
+        self.assertEqual(ps['backpressure_polls'], 4)
+        self.assertTrue(ps['backpressure_now'])
+        # Blocked write_ready counts write_wait_episodes separately from attempts
+        self.assertEqual(p.write_ready(-1, write=blk), 0)
+        self.assertEqual(p.write_ready(-1, write=lambda fd, b: 0), 0)
+        self.assertEqual(p.write_wait_episodes, 1)
+        self.assertEqual(p.write_wait_attempts, 2)
+        # Drain clears backpressure; re-filling starts episode #2
+        while p.size:
+            p.write_ready(-1, write=lambda fd, b: len(b))
+        self.assertTrue(p.observe_read_gate())
+        p.enqueue(0, b'B' * 100)
+        self.assertFalse(p.observe_read_gate())
+        self.assertEqual(p.backpressure_episodes, 2)
+        self.assertEqual(p.snapshot_stats(reset=True)['backpressure_episodes'], 2)
+        self.assertEqual(p.snapshot_stats()['backpressure_episodes'], 0)
+        # u32 saturation
+        p.backpressure_episodes = 0xFFFFFFFF
+        p.backpressure_polls = 0xFFFFFFFF
+        p._bp_active = False
+        self.assertFalse(p.observe_read_gate())
+        self.assertEqual(p.backpressure_episodes, 0xFFFFFFFF)
+        self.assertEqual(p.backpressure_polls, 0xFFFFFFFF)
+
 
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -93,6 +93,58 @@ static int selftest(void) {
     fresh(); s.nr=1000;
     for(unsigned i=0;i<1000;i++) s.rx[i]=(i%2u)?'0':0x1d;
     ti990_mux_poll_rx(&m); CHECK(s.pos==256);
+
+    /* Priority 3: Queue-wait statistics (no-wait, sustained-full, drain/retry,
+     * independent endpoints, snapshot/reset, transport-reset preservation, u32 saturation). */
+    fresh();
+    ti990_mux_queue_stats_t qs;
+    ti990_mux_snapshot_queue_stats(&m, &qs);
+    CHECK(qs.hol_wait_episodes==0 && qs.hol_wait_polls==0 && !qs.rx_stalled_now);
+    select_ep(47);
+    memset(s.rx, 'q', 70); s.nr=70; s.pos=0;
+    ti990_mux_poll_rx(&m); /* Enters blocked episode #1 on ep 47 */
+    ti990_mux_snapshot_queue_stats(&m, &qs);
+    CHECK(qs.rx_stalled_now && qs.held_rx_ch==47);
+    CHECK(qs.hol_wait_episodes==1 && qs.hol_wait_polls==0);
+    CHECK(qs.ep_wait_episodes[47]==1 && qs.ep_wait_polls[47]==0);
+    /* 5 repeated polls while still full increment wait_polls, NOT episode count! */
+    for (int p=0; p<5; p++) ti990_mux_poll_rx(&m);
+    ti990_mux_snapshot_queue_stats(&m, &qs);
+    CHECK(qs.hol_wait_episodes==1 && qs.hol_wait_polls==5);
+    CHECK(qs.ep_wait_episodes[47]==1 && qs.ep_wait_polls[47]==5);
+    CHECK(qs.ep_wait_episodes[10]==0 && qs.ep_wait_polls[10]==0);
+    /* Drain ep 47 completely so remaining 7 bytes fit without re-stalling, then stall independently on ep 10 -> episode #2 */
+    while (ti990_mux_receive(&m, 47) >= 0) {}
+    ti990_mux_poll_rx(&m);
+    while (ti990_mux_receive(&m, 47) >= 0) {}
+    CHECK(!m.rx_stalled);
+    select_ep(10);
+    memset(s.rx, 'w', 70); s.nr=70; s.pos=0;
+    ti990_mux_poll_rx(&m);
+    ti990_mux_poll_rx(&m);
+    ti990_mux_snapshot_queue_stats(&m, &qs);
+    CHECK(qs.hol_wait_episodes==2 && qs.hol_wait_polls==6);
+    CHECK(qs.ep_wait_episodes[47]==1 && qs.ep_wait_episodes[10]==1 && qs.ep_wait_polls[10]==1);
+    /* Transport reset preserves cumulative stats; explicit reset zeroes them */
+    ti990_mux_transport_reset(&m);
+    ti990_mux_snapshot_queue_stats(&m, &qs);
+    CHECK(qs.hol_wait_episodes==2 && qs.hol_wait_polls==6 && !qs.rx_stalled_now);
+    ti990_mux_reset_queue_stats(&m);
+    ti990_mux_snapshot_queue_stats(&m, &qs);
+    CHECK(qs.hol_wait_episodes==0 && qs.hol_wait_polls==0 && qs.ep_wait_episodes[10]==0);
+    /* Saturating uint32_t overflow policy (never wraps to 0) */
+    m.rx_hol_wait_episodes = UINT32_MAX;
+    m.rx_hol_wait_polls = UINT32_MAX;
+    m.ch[12].rx_stalls = UINT32_MAX;
+    m.ch[12].rx_wait_polls = UINT32_MAX;
+    select_ep(12);
+    memset(s.rx, 's', 70); s.nr=70; s.pos=0;
+    ti990_mux_poll_rx(&m);
+    ti990_mux_poll_rx(&m);
+    ti990_mux_snapshot_queue_stats(&m, &qs);
+    CHECK(qs.hol_wait_episodes==UINT32_MAX && qs.hol_wait_polls==UINT32_MAX);
+    CHECK(qs.ep_wait_episodes[12]==UINT32_MAX && qs.ep_wait_polls[12]==UINT32_MAX);
+
     printf("W2 MUX48: %u checks, %u failures; host sizeof(mux)=%zu sizeof(channel)=%zu\n",checks,failures,sizeof(m),sizeof(m.ch[0]));
     return failures ? 1:0;
 }

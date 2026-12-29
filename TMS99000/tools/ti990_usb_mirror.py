@@ -26,8 +26,23 @@ def stamp():
     return dict(timestamp_utc=datetime.now(timezone.utc).isoformat(timespec='microseconds').replace('+00:00', 'Z'), monotonic_ns=time.monotonic_ns())
 
 
+_U32_MAX = 0xFFFFFFFF
+
+
+def _sat_inc(val):
+    return val + 1 if val < _U32_MAX else _U32_MAX
+
+
 class PendingUSB:
-    """Bounded ordered write queue; scheduled and OS-accepted state are distinct."""
+    """Bounded ordered write queue; scheduled and OS-accepted state are distinct.
+
+    Queue-wait statistics (uint32 saturating, shared host -> RP2040 USB TX path):
+    - backpressure_episodes / backpressure_polls: distinct episodes and loop turns
+      where can_read() is False (pausing host PTY reads due to TX queue space).
+    - write_wait_episodes / write_wait_attempts: distinct episodes and unsuccessful
+      attempts on nonblocking write_ready() (EAGAIN/EINTR/0-byte).
+    - high_water_bytes: peak queued TX bytes.
+    """
     def __init__(self, limit=262144):
         if limit < 1026:
             raise ValueError('TX buffer must hold at least 1026 bytes')
@@ -38,10 +53,29 @@ class PendingUSB:
         self.accepted_channel = None
         self.accepted_escape = False
         self.accepted_decoder = Decoder()
+        self._bp_active = False
+        self._write_blocked = False
+        self.backpressure_episodes = 0
+        self.backpressure_polls = 0
+        self.write_wait_episodes = 0
+        self.write_wait_attempts = 0
+        self.high_water_bytes = 0
 
     def can_read(self):
         # Worst case: a 512-byte read, doubled escapes, and a channel prefix.
         return self.limit - self.size >= 1026
+
+    def observe_read_gate(self):
+        """Record one event-loop check of the TX queue-space gate (returns can_read())."""
+        ok = self.can_read()
+        if not ok:
+            if not self._bp_active:
+                self._bp_active = True
+                self.backpressure_episodes = _sat_inc(self.backpressure_episodes)
+            self.backpressure_polls = _sat_inc(self.backpressure_polls)
+        else:
+            self._bp_active = False
+        return ok
 
     def enqueue(self, channel, data):
         packet = encode_packet(channel, data, self.scheduled_channel)
@@ -50,21 +84,33 @@ class PendingUSB:
         if packet:
             self.parts.append(packet)
             self.size += len(packet)
+            if self.size > self.high_water_bytes:
+                self.high_water_bytes = self.size
             self.scheduled_channel = channel
 
     def write_ready(self, fd, observer=None, write=None):
         if not self.parts:
+            self._write_blocked = False
             return 0
         write = os.write if write is None else write
         part = self.parts[0]
         try:
             n = write(fd, part)
         except (BlockingIOError, InterruptedError):
+            if not self._write_blocked:
+                self._write_blocked = True
+                self.write_wait_episodes = _sat_inc(self.write_wait_episodes)
+            self.write_wait_attempts = _sat_inc(self.write_wait_attempts)
             return 0
         if n == 0:
+            if not self._write_blocked:
+                self._write_blocked = True
+                self.write_wait_episodes = _sat_inc(self.write_wait_episodes)
+            self.write_wait_attempts = _sat_inc(self.write_wait_attempts)
             return 0
         if not 0 < n <= len(part):
             raise OSError('Invalid USB write result')
+        self._write_blocked = False
         accepted = part[:n]
         # Observer sees only accepted bytes, exactly once, before any later write.
         if observer is not None:
@@ -79,7 +125,28 @@ class PendingUSB:
             self.parts.popleft()
         else:
             self.parts[0] = part[n:]
+        if self.can_read():
+            self._bp_active = False
         return n
+
+    def snapshot_stats(self, reset=False):
+        snap = {
+            'backpressure_episodes': self.backpressure_episodes,
+            'backpressure_polls': self.backpressure_polls,
+            'backpressure_now': self._bp_active,
+            'write_wait_episodes': self.write_wait_episodes,
+            'write_wait_attempts': self.write_wait_attempts,
+            'write_blocked_now': self._write_blocked,
+            'high_water_bytes': self.high_water_bytes,
+            'queued_bytes': self.size,
+        }
+        if reset:
+            self.backpressure_episodes = 0
+            self.backpressure_polls = 0
+            self.write_wait_episodes = 0
+            self.write_wait_attempts = 0
+            self.high_water_bytes = self.size
+        return snap
 
 
 class USBMirror:

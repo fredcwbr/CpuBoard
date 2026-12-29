@@ -50,9 +50,19 @@ typedef struct ti990_mux_chan {
     uint8_t         rx_head;
     uint8_t         rx_tail;
     uint8_t         ch_id;
-    uint32_t        rx_stalls; /* FIFO backpressure events; held byte is not dropped */
+    uint32_t        rx_stalls;     /* Distinct blocked episodes (unblocked -> held-byte transition), saturating */
+    uint32_t        rx_wait_polls; /* Subsequent poll_rx() retries while held-byte still cannot enqueue, saturating */
     struct ti990_mux *parent;
 } ti990_mux_chan_t;
+
+typedef struct ti990_mux_queue_stats {
+    uint32_t hol_wait_episodes;                 /* Total shared-stream RX HOL blocked episodes (saturating u32) */
+    uint32_t hol_wait_polls;                    /* Total shared-stream RX HOL retry polls while blocked (saturating u32) */
+    bool     rx_stalled_now;                    /* True if shared RX stream is currently blocked on held_rx_ch */
+    uint8_t  held_rx_ch;                        /* Endpoint causing current HOL stall (valid iff rx_stalled_now) */
+    uint32_t ep_wait_episodes[TI990_MUX_CHANNELS]; /* Per-endpoint blocked episode counts (saturating u32) */
+    uint32_t ep_wait_polls[TI990_MUX_CHANNELS];    /* Per-endpoint retry poll counts while blocked (saturating u32) */
+} ti990_mux_queue_stats_t;
 
 typedef struct ti990_v911 {
     bool                wrdsel;
@@ -98,6 +108,8 @@ typedef struct ti990_mux {
     bool                rx_stalled;
     uint8_t             held_rx_byte;
     uint8_t             held_rx_ch;
+    uint32_t            rx_hol_wait_episodes; /* Shared-stream RX HOL episodes (saturating u32) */
+    uint32_t            rx_hol_wait_polls;    /* Shared-stream RX HOL wait-polls while blocked (saturating u32) */
     ti990_mux_raw_tx_fn raw_tx;
     ti990_mux_raw_rx_fn raw_rx;
     ti990_mux_link_poll_fn link_poll; /* Runs even while a full FIFO blocks raw RX */
@@ -122,6 +134,9 @@ bool    ti990_mux_send(ti990_mux_t *mux, uint8_t endpoint, uint8_t byte);
 int     ti990_mux_receive(ti990_mux_t *mux, uint8_t endpoint);
 /* Link boundary only: discard unconsumed RX, force next TX selector; no guest reset. */
 void    ti990_mux_transport_reset(ti990_mux_t *mux);
+/* Bounded queue-wait telemetry snapshot and explicit counter reset (no raw stream injection). */
+void    ti990_mux_snapshot_queue_stats(const ti990_mux_t *mux, ti990_mux_queue_stats_t *out);
+void    ti990_mux_reset_queue_stats(ti990_mux_t *mux);
 uint8_t ti990_mux_cru_read(void *ctx, uint16_t bit_addr);
 void    ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val);
 

@@ -151,11 +151,46 @@ static bool deliver_rx(ti990_mux_t *mux, uint8_t ep, uint8_t b) {
     return accepted;
 }
 
+static inline void sat_inc_u32(uint32_t *counter) {
+    if (*counter != UINT32_MAX) (*counter)++;
+}
+
+void ti990_mux_snapshot_queue_stats(const ti990_mux_t *mux, ti990_mux_queue_stats_t *out) {
+    if (!out) return;
+    memset(out, 0, sizeof(*out));
+    if (!mux) return;
+    out->hol_wait_episodes = mux->rx_hol_wait_episodes;
+    out->hol_wait_polls = mux->rx_hol_wait_polls;
+    out->rx_stalled_now = mux->rx_stalled;
+    out->held_rx_ch = mux->held_rx_ch;
+    for (unsigned ep = 0u; ep < TI990_MUX_CHANNELS; ep++) {
+        out->ep_wait_episodes[ep] = mux->ch[ep].rx_stalls;
+        out->ep_wait_polls[ep] = mux->ch[ep].rx_wait_polls;
+    }
+}
+
+void ti990_mux_reset_queue_stats(ti990_mux_t *mux) {
+    if (!mux) return;
+    mux->rx_hol_wait_episodes = 0u;
+    mux->rx_hol_wait_polls = 0u;
+    for (unsigned ep = 0u; ep < TI990_MUX_CHANNELS; ep++) {
+        mux->ch[ep].rx_stalls = 0u;
+        mux->ch[ep].rx_wait_polls = 0u;
+    }
+}
+
 void ti990_mux_poll_rx(ti990_mux_t *mux) {
     if (!mux || !mux->raw_rx) return;
     if (mux->link_poll) mux->link_poll(mux->raw_ctx);
     if (mux->rx_stalled) {
-        if (!deliver_rx(mux, mux->held_rx_ch, mux->held_rx_byte)) return;
+        if (!deliver_rx(mux, mux->held_rx_ch, mux->held_rx_byte)) {
+            /* Still blocked in the same episode: count retry poll separately from episode count. */
+            sat_inc_u32(&mux->rx_hol_wait_polls);
+            if (mux->held_rx_ch < TI990_MUX_CHANNELS) {
+                sat_inc_u32(&mux->ch[mux->held_rx_ch].rx_wait_polls);
+            }
+            return;
+        }
         mux->rx_stalled = false;
     }
     int v;
@@ -169,7 +204,7 @@ void ti990_mux_poll_rx(ti990_mux_t *mux) {
                     mux->rx_active_ch = (uint8_t)(b - '0');
                 } else {
                     mux->rx_active_ch = 0xFFu;
-                    if (mux->invalid_selectors != UINT32_MAX) mux->invalid_selectors++;
+                    sat_inc_u32(&mux->invalid_selectors);
                 }
                 continue;
             }
@@ -181,9 +216,9 @@ void ti990_mux_poll_rx(ti990_mux_t *mux) {
         if (!deliver_rx(mux, mux->rx_active_ch, b)) {
             mux->held_rx_ch = mux->rx_active_ch;
             mux->held_rx_byte = b;
-            mux->rx_stalled = true; /* No more raw reads until this byte can be queued. */
-            uint32_t *stalls = &mux->ch[mux->rx_active_ch].rx_stalls;
-            if (*stalls != UINT32_MAX) (*stalls)++;
+            mux->rx_stalled = true; /* Transition into blocked HOL episode; no more raw reads. */
+            sat_inc_u32(&mux->rx_hol_wait_episodes);
+            sat_inc_u32(&mux->ch[mux->rx_active_ch].rx_stalls);
             break;
         }
     }

@@ -262,4 +262,4 @@ commit `057c36da`, verified `HEAD:TMS99000` tree
   on-hardware USB CDC disconnect/reopen capture remain explicitly deferred until
   hardware arrives. **Status: `W2_ACCEPTED_READY_FOR_W3`.** Local execution:
   Google Antigravity (Gemini), Debian Linux x86-64. Backpressure follow-up
-  `**** TODO **** count wait on queue space statistics` remains tracked.
+  `**** TODO **** count wait on queue space statistics` — **Implemented (local host & firmware paths, 2026-12-29):** firmware shared-stream RX HOL `rx_hol_wait_episodes`/`rx_hol_wait_polls` and per-endpoint `rx_stalls`/`rx_wait_polls` (`uint32_t` saturating, snapshot/reset API + channel-0 `mem` diagnostic route in `ti990_mux.{h,c}`/`tms99000_mon.c`); host `PTYOutput` (`wait_episodes`/`wait_attempts`/`overflow_errors`/`high_water_bytes`) and `PendingUSB` (`backpressure_episodes`/`backpressure_polls`/`write_wait_episodes`/`write_wait_attempts`/`high_water_bytes`, `uint32` saturating, exposed via `state()` mirror/boundary diagnostics). **Residual gap:** physical RP2040 USB-CDC-edge TX wait statistics remain deferred until physical hardware arrives.
