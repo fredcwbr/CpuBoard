@@ -529,7 +529,7 @@ static bool exec_opcode(tms99000_cpu_t *cpu, uint16_t op, uint8_t depth) {
             return true;
         }
         if (take) {
-            cpu->pc = (uint16_t)(cpu->pc + ((int16_t)disp << 1));
+            cpu->pc = (uint16_t)(cpu->pc + (uint16_t)((uint16_t)(int16_t)disp << 1));
         }
         return true;
     }
