@@ -912,6 +912,12 @@ attachit (char *bp, int type, char *mode, char *dev)
    */
    if (type == PRINTER)
    {
+      if (interrupt == 4)
+      {
+         snprintf (view[0], sizeof (view[0]),
+                   "attach: printer cannot use exclusive IRQ 4");
+         return;
+      }
       if (devaddr < 0x20 || devaddr > CRUEND - 0x1F ||
           (devaddr & 0x1F))
       {
@@ -938,6 +944,12 @@ attachit (char *bp, int type, char *mode, char *dev)
 #ifdef SIM990_ASR733_CANDIDATE
    if (type == ASR733)
    {
+      if (interrupt == 4)
+      {
+         snprintf (view[0], sizeof (view[0]),
+                   "attach: ASR733 cannot use exclusive IRQ 4");
+         return;
+      }
       if (devaddr < 0x20 || devaddr > CRUEND - 0x1F ||
           (devaddr & 0x1F))
       {

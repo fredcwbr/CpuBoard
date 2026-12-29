@@ -488,12 +488,18 @@ typedef struct
    /* Candidate-only bidirectional ASR 733 PTY/TTY CRU state; absent from default ABI. */
    struct {
       int pfd;
+      int tx_last_errno;
       unsigned rx_head, rx_tail, rx_valid, rrq_pending;
       unsigned wrq_ready, wrq_pending, tx_armed, xmit_enable;
+      unsigned tx_valid, tx_fault;
       unsigned ctl_bits;
       unsigned char rx_byte;
+      unsigned char tx_byte;
       unsigned char rx_buf[ASR733_RX_BUF_SIZE];
       unsigned long tx_total, rx_total;
+      unsigned long tx_blocked_count, tx_retry_count;
+      unsigned long tx_overrun_count, tx_rejected_offline, tx_fault_count;
+      unsigned long tx_canceled_on_reset, tx_canceled_on_disconnect;
    } asr733;
 #endif
    int viewndx;
