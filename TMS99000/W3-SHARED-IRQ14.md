@@ -109,3 +109,27 @@ candidate `sim990` with `p1..p6` at `>180`, `>220..>2A0` on IRQ 14:
    the **815-cylinder** Alpha `system.dsk` (available after 2027-01-05) and run
    end-to-end 6× isolated `LP↔PTY↔lprip` (`lp01-framed-eoj/1` + `LP-FFFF`) peer
    validation.
+
+## 5. Native `PF` LP Printout Evidence, Reference `.dsk` & 815-Cyl Replay Kit (`w3-shared-irq14-dryrun-20261229`)
+
+To provide direct native printer evidence of the REGEN outputs and enable exact
+replay on another machine once the 815-cylinder `.dsk` arrives,
+`tools/w3_replay_s300d_regen.py` ran the full `S300D` REGEN and executed native
+DX10 **`PF` (`PRINT FILE`)** across five printers on shared IRQ 14 (`273,207` B
+total printed with zero hangs or errors):
+
+| Artifact (`DS01.S$SYSGEN.S300D.*`) | Printer | Bytes | Lines | Closing Evidence | SHA-256 |
+|---|---|---:|---:|---|---|
+| `D$LIST` (assembly listing) | `LP01` | `135,735` | ~2,075 | `NO ERRORS, NO WARNINGS` | `a61e1beb356041e4ee79878004c02f7707c5e886fa0393f30295fded5f0907e9` |
+| `LINKMAP` (link map) | `LP03` | `25,431` | ~501 | `**** LINKING COMPLETED` | `2c1cb9f1c10275d2ce4c22ed079ed61d9561806e34c94426e03c7accc5c87d50` |
+| `PATCHFIL` (synonym patch stream) | `LP04` | `38,598` | ~1,296 | `NEXT AVAILABLE PATCH LOCATION IS S$$PAT+>001A` | `82e1c553e80b5e1fb567d52dd97f32bc70afe0b67e2c89e4e14ea8114b01ca6a` |
+| `ALGSLIST` (ALGS batch log) | `LP05` | `4,055` | ~83 | `*** ALGS - NORMAL TERMINATION ***` | `1a6d446b925d576a6293586fb30bbe4c0ecea28f5626723a50a6626821669720` |
+| `PGSLIST` (PGS batch log) | `LP06` | `69,388` | ~1,287 | `SYSTEM S300D BOOTABLE` (`$$SYS$ S300D`) | `f3e2295085dc68d9eec0e57c313272f745c1b50806a679bfdc0b93939714ea83` |
+
+- **Preserved disposable 803-cylinder regenerated `.dsk` (reference for future experiments, not pristine):**
+  - `SYS300-S300D-803cyl-regen.dsk`: `238,253,328` B, SHA-256 `c94200df47d81202a469dd10463ab7dae893f9fde2d3843e03cdb4140b6cfcbc`
+  - `SYS300-S300D-803cyl-regen.dsk.gz`: `2,229,198` B, SHA-256 `506cf01f6f12e93a34e627cc8c503b2664b03cef9433a1850f656e5bd64b4373`
+  - **Designated Google Drive reference archive folder:** <https://drive.google.com/drive/folders/151H5jvnIjEqBZLitJ-SXldAODQo4aeYy?usp=sharing>
+- **815-cylinder replay accessories:**
+  - [tools/w3_replay_s300d_regen.py](tools/w3_replay_s300d_regen.py) (automated 803/815-cyl REGEN + 6-LP + `PF` runner)
+  - [W3-REPLAY-815-PROMPT.md](W3-REPLAY-815-PROMPT.md) (complete copy-paste replay prompt, accessory manifest, and manual fallback steps)

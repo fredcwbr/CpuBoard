@@ -2,6 +2,12 @@
 
 This file replaces the competing current-context changelogs for the USB recorder, inspector follow-up, and VDT batch. It records development stages, **not verified local Git commit order or commit IDs**. Earlier “pending” states below belong to their dates/stages; current operating and cleanup boundaries appear first.
 
+## 2026-12-29 — W3 `PF` LP printout handback, Drive archive reference & 815-cyl replay kit (`w3-shared-irq14-dryrun-20261229`)
+
+- **Native DX10 `PF` (`PRINT FILE`) REGEN evidence on shared IRQ 14 (`273,207` B printed, `0` errors):** Added reusable `tools/w3_replay_s300d_regen.py` and executed full `S300D` REGEN + `PF` capture across five printers: `D$LIST` → `LP01` (`135,735` B, `NO ERRORS, NO WARNINGS`), `LINKMAP` → `LP03` (`25,431` B, `**** LINKING COMPLETED`), `PATCHFIL` → `LP04` (`38,598` B), `ALGSLIST` → `LP05` (`4,055` B, `*** ALGS - NORMAL TERMINATION ***`), and `PGSLIST` → `LP06` (`69,388` B, `SYSTEM S300D BOOTABLE`), alongside 6-LP `SVS` and concurrent bit-identical `ST01→LP02`/`ST02→LP05` `LTS`.
+- **Disposable regenerated `.dsk` preserved & reference Drive URL recorded:** Preserved `SYS300-S300D-803cyl-regen.dsk` (`c94200df...`) and `.dsk.gz` (`2,229,198` B, `506cf01f...`) with designated reference archive folder `https://drive.google.com/drive/folders/151H5jvnIjEqBZLitJ-SXldAODQo4aeYy?usp=sharing` (original `system(2).dsk` SHA-256 `2d38ebc8...` verified untouched).
+- **815-cylinder replay kit (`W3-REPLAY-815-PROMPT.md` + `tools/w3_replay_s300d_regen.py`):** Added complete copy-paste prompt, prerequisites, `--expect-cylinders 815` automation, and manual fallback steps for replaying this session once the 815-cylinder Alpha `.dsk` is available after 2027-01-05. Tagged milestone `w3-shared-irq14-dryrun-20261229`.
+
 ## 2026-12-29 — W3 six-LP shared-IRQ14 primitives & disposable `S300D` REGEN dry-run
 
 - **Authoritative DX10 shared-IRQ14 probe established via TI `GEN990`:** Running `XGEN` (`D300` → `S300D`) on a disposable copy of `system(2).dsk` with `LP01..LP06` (`>0180`, `>0220..>02A0`) all on IRQ 14 confirmed that TI `GEN990` switches IRQ 14 from `PCS` to `PCM` and emits `TABLE` probing each LP's **CRU bit 15** (`R12 = base + >001E`, `TB 0 / JNE PCM30`, dispatching to `PDLP0n`/`LPINT`/`MPLP0n`).
