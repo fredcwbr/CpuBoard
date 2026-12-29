@@ -18,12 +18,34 @@ static void lp01_event(Device *d) {
     if(d->intenabled) geninterrupt(d->intlvl);
 }
 /* Snapshot the serviced generation at real CPU vector dispatch. A completion
- * after this point must survive acknowledgment of the earlier generation. */
+ * after this point must survive acknowledgment of the earlier generation.
+ * Only currently pending enabled printers are marked as being serviced. */
 static void lp01_irq_taken(unsigned level) {
     for(int k=0;k<devcnt;k++) if(devices[k].type==PRINTER &&
         devices[k].intlvl==level && devices[k].intenabled) {
-        devices[k].lp01.serviced=devices[k].lp01.generation;
-        devices[k].lp01.servicing=1;
+        if(devices[k].lp01.pending) {
+            devices[k].lp01.serviced=devices[k].lp01.generation;
+            devices[k].lp01.servicing=1;
+        } else {
+            devices[k].lp01.servicing=0;
+        }
+    }
+}
+/* Non-destructive CRU TB probe for parallel LP windows.
+ * Verified against DX10 GEN990 S300D TABLE/PCM: PCM loads R12 = base + >001E
+ * (CRU bit 15) and executes TB 0 / JNE PCM30. Bit 15 reports (intenabled &&
+ * pending) without consuming state so disabled printers never steal dispatch. */
+static void lp01_tb_bit(Device *d,unsigned bit) {
+    if(bit==13) {
+        if(d->lp01.busy || d->lp01.fault) SET_EQ;
+        else CLR_EQ;
+    } else if(bit==15) {
+        if(d->intenabled && d->lp01.pending) SET_EQ;
+        else CLR_EQ;
+    } else if(bit==11 || bit==14) {
+        SET_EQ;
+    } else {
+        CLR_EQ;
     }
 }
 static void lp01_sbo(Device *d,unsigned bit) {

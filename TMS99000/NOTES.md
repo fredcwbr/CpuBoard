@@ -2,6 +2,13 @@
 
 Consolidated December 12, 2026. These notes accompany the canonical `README.md`, `CHANGELOG.md`, and one current `COMMIT_MESSAGE.txt`. They are intended for the actual **`TMS99000/` directory**. No workstation Git operation, runtime-source merge, or deployment is performed by supplying them.
 
+## December 29 addition — W3 six-LP shared-IRQ14 primitives & disposable `S300D` REGEN dry-run
+
+- **Authoritative CRU pending-source proof:** Running TI's own `GEN990` (`XGEN`) on a disposable copy of `system(2).dsk` with `LP01..LP06` (`>0180`, `>0220..>02A0`) on IRQ 14 confirmed `GEN990` generates `DATA WSPE,PCM` + `TABLE` entries probing `base + >001E` (**CRU bit 15**, `TB 0 / JNE PCM30`), with distinct `PDLP01..PDLP06` / `MPLP01..MPLP06` contexts.
+- **Implemented primitives:** Added effective `PRINTER` CRU window bit resolution + non-destructive enable-gated `TB 15` pending probe in `simlp01_candidate.h`/`simio.c` (opt-in `SIM990_LP01_CANDIDATE` only) and matching `TB 15`/`SBO 14`/`SBZ 14`/`irq_en`-gated IRQ refresh + `IRQ4` rejection in `src/ti990_mux.c`.
+- **Verification:** `test_w3_lp_shared_irq14.c` (1,096 checks, 0 failures Normal + ASan/UBSan), `test_w3_target_lp_irq14.c` (1,068 checks, 0 failures Normal + scoped ASan/UBSan), retained W1/W2/multi-LP suites PASS; fresh ARM build `0` warnings, `+0` B SRAM (`193,244` B), `+472` B Flash (`118,820` B), UF2 `b6c9ecd7...`.
+- **Live `S300D` REGEN dry-run (disposable 803-cyl `system(2).dsk`, original untouched):** Complete `XGEN` → `ALGS` → `PGS` (`SYSTEM S300D BOOTABLE`) → `IGS` → reboot into `S300D` → all six `LP01..LP06` printed `279` B `SVS` unassisted + concurrent `ST01→LP02` and `ST02→LP05` `LTS` (`1,621` B each, bit-identical SHA-256) on shared IRQ 14. Operational notes for the post-2027-01-05 815-cyl `.dsk` REGEN and remaining 6× `lprip` PTY gate are recorded in [W3-SHARED-IRQ14.md](W3-SHARED-IRQ14.md).
+
 ## December 29 addition — W2 local completion, ARM budget, `rp2040_sim` validation, and operator acceptance
 
 - **Import & exact continuity:** Applied `TMS99000-W2-FROM-ACCEPTED-W1.patch` once onto `b_cosci_w1_local` (`c160bbc`, `HEAD:TMS99000` = `5264656e...`) as local commit `057c36da`, verified exact W2 `HEAD:TMS99000` tree `1b6fffbbf3e5c0a3b216947dd76f75fae16fb9f2`.

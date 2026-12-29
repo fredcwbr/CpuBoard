@@ -110,7 +110,7 @@ void ti990_mux_refresh_lp_irq(ti990_mux_t *mux, uint8_t irq_level) {
     bool any = false;
     for (unsigned i = 0u; i < TI990_LP_MAX_COUNT; i++) {
         const ti990_lp_t *lp = &mux->lp[i];
-        if (lp->enabled && lp->irq_level == irq_level && lp->irq_pending) {
+        if (lp->enabled && lp->irq_en && lp->irq_level == irq_level && lp->irq_pending) {
             any = true;
             break;
         }
@@ -244,7 +244,7 @@ bool ti990_mux_configure_lp(ti990_mux_t *mux, uint8_t idx, uint16_t cru_bit_base
     if (!mux || idx >= TI990_LP_MAX_COUNT) return false;
     if ((uint32_t)cru_bit_base + 16u > 0x1000u) return false;
     if (mux_ch != TI990_LP_NO_CHANNEL && mux_ch >= TI990_MUX_CHANNELS) return false;
-    if (irq_level < 1u || irq_level > 15u) return false;
+    if (irq_level < 1u || irq_level > 15u || irq_level == 4u) return false; /* IRQ4 exclusive, never LP */
 
     /* Reject CRU overlap against other enabled LP slots before mutation */
     for (uint8_t i = 0u; i < TI990_LP_MAX_COUNT; i++) {
@@ -425,7 +425,15 @@ uint8_t ti990_mux_cru_read(void *ctx, uint16_t bit_addr) {
     uint16_t lp_off = 0u;
     ti990_lp_t *lp = find_lp_for_cru(m, bit_addr, &lp_off);
     if (lp) {
-        return (lp_off == 0u || lp_off == 15u) ? (lp->ready ? 1u : 0u) : 0u;
+        if (lp_off == 15u) {
+            /* W3 DX10 PCM shared-IRQ14 pending probe (R12 = base + >001E, TB 0):
+             * non-destructive and enable-gated so disabled LPs do not steal dispatch. */
+            return (lp->irq_en && lp->irq_pending) ? 1u : 0u;
+        }
+        if (lp_off == 13u) return lp->ready ? 0u : 1u; /* LPDSR ready gate: 0=ready, 1=busy */
+        if (lp_off == 11u || lp_off == 14u) return 1u;
+        if (lp_off == 0u) return lp->ready ? 1u : 0u;
+        return 0u;
     }
     for (uint8_t i = 0; i < TI990_MUX_LEGACY_CHANNELS; i++) {
         uint16_t base = m->ch[i].uart.cru_bit_base;
@@ -541,17 +549,28 @@ void ti990_mux_cru_write(void *ctx, uint16_t bit_addr, uint8_t val) {
                         }
                     }
                 }
-                if (lp->irq_en) {
-                    lp->irq_pending = true;
-                    ti990_mux_refresh_lp_irq(m, lp->irq_level);
-                }
+                lp->irq_pending = true;
+                ti990_mux_refresh_lp_irq(m, lp->irq_level);
             }
+        } else if (lp_off == 14u) {
+            if (val) {
+                /* SBO 14 (DX10 LPDSR): enable LP IRQ with coalesced initial-ready event */
+                bool was = lp->irq_en;
+                lp->irq_en = true;
+                if (!was && lp->ready && !lp->irq_pending) {
+                    lp->irq_pending = true;
+                }
+            } else {
+                /* SBZ 14 (DX10 LPDSR): disable delivery while retaining local pending */
+                lp->irq_en = false;
+            }
+            ti990_mux_refresh_lp_irq(m, lp->irq_level);
         } else if (lp_off == 15u) {
             if (val) {
-                /* SBO 15: enable printer interrupt generation */
+                /* SBO 15: W1-compatible enable printer interrupt generation */
                 lp->irq_en = true;
             } else {
-                /* SBZ 15: acknowledge this LP's pending interrupt; recompute aggregate level */
+                /* SBZ 15 (DX10 LPINT): acknowledge this LP's pending IRQ; recompute level */
                 lp->irq_pending = false;
             }
             ti990_mux_refresh_lp_irq(m, lp->irq_level);

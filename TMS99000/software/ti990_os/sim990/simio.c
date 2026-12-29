@@ -1884,6 +1884,21 @@ testbit (uint16 inst)
             return;
          }
       }
+#ifdef SIM990_LP01_CANDIDATE
+      /* W3 shared-IRQ14 DX10 PCM decoder probes R12 = base + >001E with TB 0.
+       * Resolve effective bit addresses in attached PRINTER 16-bit windows
+       * without mutating guest R12, matching VDT911 above. */
+      for (v = 0; v < devcnt; v++)
+      {
+         if (devices[v].type != PRINTER || devices[v].fd == NULL) continue;
+         bitoff = (uint16)(bitaddr - devices[v].devaddr);
+         if (bitoff < 0x20 && !(bitoff & 1))
+         {
+            lp01_tb_bit (&devices[v], (uint8)(bitoff >> 1));
+            return;
+         }
+      }
+#endif
    }
 
    /*
@@ -1957,11 +1972,7 @@ testbit (uint16 inst)
 
    case PRINTER:
 #ifdef SIM990_LP01_CANDIDATE
-      if(disp==13) {
-         if(dev->lp01.busy || dev->lp01.fault) SET_EQ;
-         else CLR_EQ;
-      } else if(disp==11 || disp==14) SET_EQ;
-      else CLR_EQ;
+      lp01_tb_bit (dev, (unsigned)disp);
       break;
 #endif
 #ifdef DEBUGPRINTER
