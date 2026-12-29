@@ -397,6 +397,10 @@ enum actions
 
 #define DEV_NULL ((FILE *)1)
 #define DEV_VDT ((FILE *)2)
+#ifdef SIM990_ASR733_CANDIDATE
+#define DEV_ASR ((FILE *)3)
+#define ASR733_RX_BUF_SIZE 4096u
+#endif
 
 
 enum dev_t
@@ -411,6 +415,9 @@ enum dev_t
    TAPE,
    VDT911,
    VDT945
+#ifdef SIM990_ASR733_CANDIDATE
+   ,ASR733
+#endif
 };
 
 typedef struct
@@ -476,6 +483,18 @@ typedef struct
       unsigned data, width, valid, armed, busy, pending, servicing, fault;
       unsigned long generation, serviced, accepted;
    } lp01;
+#endif
+#ifdef SIM990_ASR733_CANDIDATE
+   /* Candidate-only bidirectional ASR 733 PTY/TTY CRU state; absent from default ABI. */
+   struct {
+      int pfd;
+      unsigned rx_head, rx_tail, rx_valid, rrq_pending;
+      unsigned wrq_ready, wrq_pending, tx_armed, xmit_enable;
+      unsigned ctl_bits;
+      unsigned char rx_byte;
+      unsigned char rx_buf[ASR733_RX_BUF_SIZE];
+      unsigned long tx_total, rx_total;
+   } asr733;
 #endif
    int viewndx;
    uint16 devaddr;

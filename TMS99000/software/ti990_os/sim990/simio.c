@@ -576,6 +576,10 @@ chkinterrupt (uint16 lvl)
 #include "simlp01_candidate.h"
 #endif
 
+#ifdef SIM990_ASR733_CANDIDATE
+#include "simasr733_candidate.h"
+#endif
+
 void
 smallsleep (long Usec)
 {
@@ -743,6 +747,10 @@ attachit (char *bp, int type, char *mode, char *dev)
 #ifdef SIM990_LP01_CANDIDATE
    int replaced_printer_level = -1;
 #endif
+#ifdef SIM990_ASR733_CANDIDATE
+   int asr_pfd = -1;
+   int replaced_asr_level = -1;
+#endif
 
    /*
    ** Initialize locals.
@@ -805,6 +813,17 @@ attachit (char *bp, int type, char *mode, char *dev)
          return;
       }
    }
+#ifdef SIM990_ASR733_CANDIDATE
+   else if (type == ASR733)
+   {
+      if (!printer_attach_number (&bp, &devaddr) ||
+          !printer_attach_number (&bp, &interrupt))
+      {
+         snprintf (view[0], sizeof (view[0]), "attach: invalid ASR733 address/IRQ");
+         return;
+      }
+   }
+#endif
    else
    {
       bp = getnum (bp, &devaddr);
@@ -916,6 +935,33 @@ attachit (char *bp, int type, char *mode, char *dev)
          }
       }
    }
+#ifdef SIM990_ASR733_CANDIDATE
+   if (type == ASR733)
+   {
+      if (devaddr < 0x20 || devaddr > CRUEND - 0x1F ||
+          (devaddr & 0x1F))
+      {
+         snprintf (view[0], sizeof (view[0]),
+                   "attach: ASR733 requires aligned CRU >0020..>0FE0");
+         return;
+      }
+      for (i = 0; i < devcnt; i++)
+      {
+         Device *other = &devices[i];
+         unsigned span = other->type == FLOPPY ? 0x40u : 0x20u;
+         if (other->fd == NULL || other->type == DISK ||
+             other->type == TAPE || other->type == VDT945 ||
+             (other->type == type && !strcmp (other->dev, dev))) continue;
+         if ((unsigned)devaddr < (unsigned)other->devaddr + span &&
+             (unsigned)other->devaddr < (unsigned)devaddr + 0x20u)
+         {
+            snprintf (view[0], sizeof (view[0]),
+                      "attach: ASR733 CRU conflict with %.60s", other->dev);
+            return;
+         }
+      }
+   }
+#endif
 
    /* Reciprocal LP reservation: an incoming CRU device must not hide an
    ** already attached printer. Do not broaden legacy non-LP collision rules
@@ -958,6 +1004,14 @@ attachit (char *bp, int type, char *mode, char *dev)
       attype = "port";
       nfd = v911open (bp, lclmode, &sfd);
    }
+#ifdef SIM990_ASR733_CANDIDATE
+   else if (type == ASR733)
+   {
+      attype = "pty/tty";
+      asr_pfd = asr733_open_path (bp);
+      nfd = (asr_pfd >= 0) ? DEV_ASR : NULL;
+   }
+#endif
    else
    {
       attype = "filename";
@@ -997,10 +1051,19 @@ attachit (char *bp, int type, char *mode, char *dev)
 #ifdef SIM990_LP01_CANDIDATE
       if (type == PRINTER) replaced_printer_level = devices[i].intlvl;
 #endif
+#ifdef SIM990_ASR733_CANDIDATE
+      if (type == ASR733) replaced_asr_level = devices[i].intlvl;
+#endif
       if (devices[i].type == VDT911 || devices[i].fd == DEV_VDT)
       {
          v911stop (&devices[i]);
       }
+#ifdef SIM990_ASR733_CANDIDATE
+      else if (devices[i].type == ASR733 || devices[i].fd == DEV_ASR)
+      {
+         asr733_close_dev (&devices[i]);
+      }
+#endif
       else if (!(devices[i].fd == stdin || devices[i].fd == stdout) &&
                devices[i].fd != DEV_NULL && devices[i].fd != NULL)
       {
@@ -1015,6 +1078,12 @@ attachit (char *bp, int type, char *mode, char *dev)
          {
             if (sfd >= 0) CLOSE (sfd);
          }
+#ifdef SIM990_ASR733_CANDIDATE
+         else if (nfd == DEV_ASR)
+         {
+            if (asr_pfd >= 0) CLOSE (asr_pfd);
+         }
+#endif
          else if (nfd != DEV_NULL && nfd != NULL)
          {
             fclose (nfd);
@@ -1051,6 +1120,15 @@ attachit (char *bp, int type, char *mode, char *dev)
    */
    if (replaced_printer_level >= 0)
       lp01_refresh ((unsigned)replaced_printer_level);
+#endif
+#ifdef SIM990_ASR733_CANDIDATE
+   if (type == ASR733)
+   {
+      devices[i].asr733.pfd = asr_pfd;
+      devices[i].asr733.wrq_ready = 1;
+   }
+   if (replaced_asr_level >= 0)
+      asr733_refresh ((unsigned)replaced_asr_level);
 #endif
 
    switch (type)
@@ -1120,6 +1198,24 @@ attachdev (char *bp)
    while (isspace (*bp)) bp++;
    switch (*bp++)
    {
+#ifdef SIM990_ASR733_CANDIDATE
+      case 'a': /* ASR 733 PTY/TTY: a1..a99 -> ASR01..ASR99 */
+         if (isdigit ((unsigned char)*bp))
+         {
+            unsigned number = 0, digits = 0;
+            while (isdigit ((unsigned char)*bp))
+            {
+               if (++digits > 2) goto BADDEV;
+               number = number * 10 + (unsigned)(*bp++ - '0');
+            }
+            if (!number || (*bp && *bp != '/' &&
+                            !isspace ((unsigned char)*bp))) goto BADDEV;
+            snprintf (fdev, sizeof (fdev), "ASR%02u", number);
+            attachit (bp, ASR733, "r+", fdev);
+         }
+         else goto BADDEV;
+         break;
+#endif
       case 'c':
 	 switch (*bp++)
 	 {
@@ -1234,6 +1330,11 @@ resetdev (void)
       case VDT945:
          v945reset (dev);
 	 break;
+#ifdef SIM990_ASR733_CANDIDATE
+      case ASR733:
+         asr733_reset_dev (dev);
+	 break;
+#endif
       default: ;
       }
    }
@@ -1460,6 +1561,12 @@ setbitone (uint16 inst)
 	    geninterrupt (dev->intlvl);
       }
       break;
+
+#ifdef SIM990_ASR733_CANDIDATE
+   case ASR733:
+      asr733_sbo_bit (dev, (unsigned)disp);
+      break;
+#endif
 
    case CARDREADER:
 #ifdef DEBUGCARD
@@ -1697,6 +1804,12 @@ setbitzero (uint16 inst)
       }
       break;
 
+#ifdef SIM990_ASR733_CANDIDATE
+   case ASR733:
+      asr733_sbz_bit (dev, (unsigned)disp);
+      break;
+#endif
+
    case CARDREADER:
 #ifdef DEBUGCARD
       fprintf (stderr, "CRU %04X SBZ %d\n", devaddr, disp);
@@ -1895,6 +2008,19 @@ testbit (uint16 inst)
          if (bitoff < 0x20 && !(bitoff & 1))
          {
             lp01_tb_bit (&devices[v], (uint8)(bitoff >> 1));
+            return;
+         }
+      }
+#endif
+#ifdef SIM990_ASR733_CANDIDATE
+      /* Shared-IRQ6 DX10 TABL6/PCM probes R12 = base + >001E with TB 0. */
+      for (v = 0; v < devcnt; v++)
+      {
+         if (devices[v].type != ASR733 || devices[v].fd != DEV_ASR) continue;
+         bitoff = (uint16)(bitaddr - devices[v].devaddr);
+         if (bitoff < 0x20 && !(bitoff & 1))
+         {
+            asr733_tb_bit (&devices[v], (uint8)(bitoff >> 1));
             return;
          }
       }
@@ -2177,6 +2303,12 @@ loadcru (uint16 inst, uint16 dat)
 	 geninterrupt (dev->intlvl);
       break;
 
+#ifdef SIM990_ASR733_CANDIDATE
+   case ASR733:
+      asr733_ldcr (dev, cnt, dat);
+      break;
+#endif
+
    case CONOUT:
 #ifdef DEBUGCON
       if (dat >= 0x20 && dat <= 0x7E)
@@ -2425,6 +2557,12 @@ storecru (uint16 inst)
    case FLOPPY:
       dat = fpystcr (dev, cnt);
       break;
+
+#ifdef SIM990_ASR733_CANDIDATE
+   case ASR733:
+      dat = asr733_stcr (dev, cnt);
+      break;
+#endif
 
    case CARDREADER:
       {
@@ -2925,6 +3063,13 @@ checkinterrupts (void)
       */
 
       keyhit = FALSE;
+#ifdef SIM990_ASR733_CANDIDATE
+      if (idle || (scancount & 0xFF) == 0)
+      {
+         if (asr733_poll_all ())
+            keyhit = TRUE;
+      }
+#endif
       if (idle || scancount > 10000)
       {
 	 if ((i = findtype (CONIN, "CI")) >= 0)

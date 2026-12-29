@@ -559,6 +559,7 @@ def main():
             s1.field("")
             algs_txt = s1.wait_disk_file(dsk, args.system_name, "ALGSLIST", "ALGS - NORMAL TERMINATION", timeout=120)
             assert algs_txt and "ALGS - NORMAL TERMINATION" in algs_txt, "ALGS failed"
+            s1.pump(4.0)  # Let ALGS batch job finish closing before queuing PGS
             receipt["stages"]["algs"] = "PASS"
             print("PASS: ALGS normal termination", flush=True)
 
