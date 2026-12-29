@@ -36,6 +36,45 @@ int main(void) {
             }
         }
     }
-    printf("CPU JMP SIGNED-DISP UBSAN SUITE: %u checks, %u failures\n", checks, failures);
+
+    /* Also exercise DIVS (0x0182 = DIVS R2) with negative high word R0 = 0xFFFF (-1) and INT32_MIN / -1 */
+    {
+        uint16_t pc0 = 0x2000u;
+        uint16_t op = 0x0182u; /* DIVS R2 */
+        ram[pc0] = (uint8_t)(op >> 8);
+        ram[pc0 + 1u] = (uint8_t)(op & 0xFFu);
+        cpu.pc = pc0;
+        cpu.wp = 0x0100u;
+        cpu.st = 0x0000u;
+        cpu.idle = false;
+        /* -100 / 7 = -14 rem -2 (0xFFFF:0xFF9C / 7) */
+        tms99000_write_reg(&cpu, 0u, 0xFFFFu);
+        tms99000_write_reg(&cpu, 1u, 0xFF9Cu);
+        tms99000_write_reg(&cpu, 2u, 0x0007u);
+        tms99000_step(&cpu);
+        checks++;
+        if ((int16_t)tms99000_read_reg(&cpu, 0u) != -14 ||
+            (int16_t)tms99000_read_reg(&cpu, 1u) != -2 ||
+            (cpu.st & TMS_ST_OV) != 0u) {
+            failures++;
+            fprintf(stderr, "FAIL: DIVS -100/7 q=%d r=%d ov=%u\n",
+                    (int16_t)tms99000_read_reg(&cpu, 0u),
+                    (int16_t)tms99000_read_reg(&cpu, 1u),
+                    (unsigned)(cpu.st & TMS_ST_OV));
+        }
+        /* INT32_MIN / -1 must set OV without UB */
+        cpu.pc = pc0;
+        cpu.st = 0x0000u;
+        tms99000_write_reg(&cpu, 0u, 0x8000u);
+        tms99000_write_reg(&cpu, 1u, 0x0000u);
+        tms99000_write_reg(&cpu, 2u, 0xFFFFu);
+        tms99000_step(&cpu);
+        checks++;
+        if ((cpu.st & TMS_ST_OV) == 0u) {
+            failures++;
+            fprintf(stderr, "FAIL: DIVS INT32_MIN/-1 expected OV\n");
+        }
+    }
+    printf("CPU JMP & DIVS UBSAN SUITE: %u checks, %u failures\n", checks, failures);
     return failures ? 1 : 0;
 }

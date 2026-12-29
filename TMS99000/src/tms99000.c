@@ -819,8 +819,8 @@ static bool exec_opcode(tms99000_cpu_t *cpu, uint16_t op, uint8_t depth) {
     /* DIVS (0x0180..0x01BF): Signed 32/16 Divide (R0:R1 / src -> R0=q, R1=r) */
     if ((op & 0xFFC0u) == 0x0180u) {
         int16_t sv = (int16_t)tms99000_read_word(cpu, resolve_ea(cpu, (uint8_t)((op >> 4) & 0x03u), (uint8_t)(op & 0x0Fu), false));
-        int32_t num = ((int32_t)(int16_t)tms99000_read_reg(cpu, 0u) << 16) | (uint32_t)tms99000_read_reg(cpu, 1u);
-        if (sv == 0) {
+        int32_t num = (int32_t)(((uint32_t)tms99000_read_reg(cpu, 0u) << 16) | (uint32_t)tms99000_read_reg(cpu, 1u));
+        if (sv == 0 || (num == INT32_MIN && sv == -1)) {
             cpu->st |= TMS_ST_OV;
         } else {
             int32_t q = num / sv;
