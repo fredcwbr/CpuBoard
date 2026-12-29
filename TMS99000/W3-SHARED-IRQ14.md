@@ -90,9 +90,11 @@ candidate `sim990` with `p1..p6` at `>180`, `>220..>2A0` on IRQ 14:
     ERRORS : 0`) **unassisted (`used_f1=False`)**; `lp01/03/04/06` share exact
     SHA-256 `d70bacc38d42cab449d5c0afcdd9797518fc4f0e2e7d5c4a03b9953430dc5ef0`.
   - Simultaneous overlapping `LTS` from `ST01 → LP02` and `ST02 → LP05` on
-    shared IRQ 14: both printed exact **`1,621` bytes** (`1,900` B total each),
-    identical SHA-256 `c410a4c385fd99a9ac9b032dc48647ce89a6830b086f6eeb10d9c4524d3c2e0f`,
-    with zero byte loss or cross-printer mixing.
+    shared IRQ 14: both printed exact **`1,621` bytes** (identical `1,621` B
+    `LTS` slice SHA-256
+    `9a39b0bdc0835306d7b7ea6acb9cff369ad3b5586bc580a5a76215ba14ec3172`; the
+    cumulative `1,900` B `SVS`+`LTS` stream in the earlier dry-run was
+    `c410a4c3...`), with zero byte loss or cross-printer mixing.
 
 ### Operational Notes Recorded for the 2027-01-05 815-Cylinder `.dsk` REGEN
 
